@@ -25,7 +25,8 @@ from ..generate import (Generator, MarksError, Target, ai_cache_key, check_total
                         to_sheet)
 from ..generate import apply_research as generate_research
 from ..paths import current
-from ..reports import load_decisions, write_qa_report
+from ..qa_report import write_qa_report
+from ..reports import load_decisions
 from ..requirements import stated as stated_requirements
 from ..schema import business_types
 from ..similarity import Retriever

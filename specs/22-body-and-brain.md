@@ -1,0 +1,246 @@
+# Spec 22: The body and the brain
+
+## Why
+
+TenderSure has two parts:
+- **The body** reads workbooks, keeps the bank, writes the upload workbook,
+  checks it, and calls the AI safely. It works: PSI's 77 sheets all come out in
+  the template, all total 100, with no errors.
+- **The brain** decides what to build and how to apply comments. It failed:
+  every client comment was turned into code or a rigid rule, and that broke on
+  the next client. Examples:
+  - PSI's Fayda ID (`generate.py`);
+  - PSI's firms vs individuals rule (`gating.py`);
+  - PSI's TL naming (`naming.py`);
+  - Amref's eligibility rule (`refine.py`).
+
+This spec splits the two, deletes the old brain and rebuilds it around the
+design in "TenderSure: how to build the app" (2026-11-20). There:
+- the system drafts from past work;
+- the user prompts fixes, each applied in full;
+- every comment is stored as content.
+
+## Decisions (2026-11-20)
+
+- **Split, then delete.** The old brain is moved out, the body is proven
+  unchanged, then the old brain is deleted. It is not kept as a running legacy
+  path.
+- **The team's template rules are content, not code.** These become the team's
+  stored comments, for all clients:
+  - marks in two columns;
+  - the Eligibility column;
+  - option scores equal to marks;
+  - the Yes/No answer-type rule;
+  - short names and acronyms on uploads;
+  - the sub-category question;
+  - the gate question and Applies To.
+
+  The code keeps their fixers as **abilities** the AI can call.
+- **Same repo, new branch** (`body-and-brain`).
+
+## A. The body
+
+The body is what stays true for a client we have never met: the upload
+platform's format, the bank, and safe AI access. It never names a client,
+country, department or category.
+
+| Part | From today's code |
+|---|---|
+| Reading workbooks, drafts and notices | `parser`, `schema`, `categories`, `category_llm`, `previous`, and the reading half of `refine` (`read_draft`, `visible_tabs`, `Draft`) |
+| The bank and sheet grading | `store`, `bank`, `trust` |
+| The sheet model and marks maths | From `generate`: `Target`, `Plan`, `PlannedRow`, `share_marks`, `spread_marks`, `rebalance_to_100`, `check_total`, `MarksError`, `insert_rows`, `drop_row`, `to_sheet` |
+| Writing | `writer`; the validation and bank reports from `reports` |
+| The platform's rules (on ingest and before writing) | `validate.py` lines 1–276: answer types, options, marks and sums, text, upload flags, identity; `check_corpus` |
+| Checking a workbook | `check`: layout, codes, blocks, other clients' names, comparison with the generated version |
+| Abilities (called, never applied on their own) | The fixers: `fix_marks_columns`, `fix_upload_flags`, `fix_stray_options`, `fix_option_scores`. Short-name drafting (`naming.acronym_for`). Setting Applies To on a row. Placing a question in a section |
+| AI access and privacy | `llm`, `privacy`, `parallel` |
+| Matching helpers | `similarity`, `grouping` |
+| Plumbing | `paths`, `learned_store`, `testing` |
+
+**Taken out of the body**, because they name a client or a country:
+- `CLIENT_NAMES` and `CLIENT_ALIASES`, which come from the bank and data
+  instead;
+- `check_kenya_columns`;
+- the Fayda ID wording.
+
+**An import rule enforces the line:** the body never imports the brain.
+
+## A2. The bank: all past work, with sources
+
+**What the bank holds today (2026-11-20).**
+- 2 workbooks:
+  - ERCS's final criteria, 58 sheets;
+  - PSI's run 26, 77 sheets. This is our own generated output, and it is not
+    marked as generated.
+- The older history is only in `data/backup-2026-10-30/bank.sqlite`: ILRI 47,
+  NRC 51, SNV 6, ERCS 12, from 4 workbooks. Nothing records why the bank was
+  rebuilt without it.
+- Category lists are not stored at all.
+- A sheet records its client, year and file; a row records nothing.
+
+**Decided (2026-11-20): the bank holds all past work, with sources.**
+
+1. **Restore the history.** Bring the 4 workbooks in the backup back into the
+   bank. They are re-read from the BLOBs the backup stores, so the original
+   files are not needed.
+2. **Record a source on every sheet:**
+   - client;
+   - country (from the sheet code or the brief);
+   - category and group;
+   - the round it came from;
+   - the date;
+   - its standing: **approved** (the team's final, uploaded), **generated** (our
+     output, not yet approved) or **past** (history from before the tool).
+
+   A row carries its sheet's source. Our run 26 for PSI is stored as
+   **generated** until the team says it is approved.
+3. **Store category lists in the bank**, with the same source: a client's draft
+   (as written), and the team's approved list (for example the team's own
+   Amref list and PSI's list). The matcher (part D) reuses them.
+4. **The bank page shows** what is in the bank by client, with each workbook's
+   and list's standing and source, and the grade of each sheet.
+
+   Correcting the bank in the app (conflicts, grades) is not in this spec.
+
+The bank is part of the body, so this comes before part D.
+
+## B. What is deleted
+
+Every module that decides what to build or applies comments, and the routes,
+pages and tests that use them:
+
+- **Building decisions** (`generate`):
+  - `Generator.plan`'s source choice;
+  - `finalise` and its template steps;
+  - `place_eligibility`, `set_organization_types`, `_national_id`.
+- **Comment and answer handling:**
+  - `gating`, `yesno`, `naming` (apart from `acronym_for`), `glossary`;
+  - `requirements`, `client_rules`, `rule_checks`;
+  - `selectors`, `reviewer`, `review` (the Decisions grammar);
+  - `research`, `learned_review`, `benchmark`, `profile`, `suggest_rules`.
+- **The category list:**
+  - the `refine` proposal and review workbooks;
+  - `catlist`;
+  - `brief`, which is rebuilt as the job's brief;
+  - `check_ai`, `evaluate`, and the QA report in `reports`.
+- **Data:** client rules and rulings files are not deleted. They are kept as
+  input for part D.
+
+Before deleting:
+- **Tag the last commit** `before-brain-rebuild`.
+- **Keep the yardsticks** outside git:
+  - PSI's run 26 workbook;
+  - the team's Amref list.
+
+## C. What the app can do between deleting and rebuilding
+
+It can:
+- create an exercise;
+- upload files;
+- add workbooks to the bank;
+- read a client's draft;
+- check a workbook.
+
+It cannot:
+- build criteria;
+- shape a category list.
+
+The pages for those say so.
+
+## D. The new brain (built after A–C, each step with its own tasks)
+
+In the order of the design draft:
+
+1. **The job and its brief.** The system drafts the brief from the client's
+   files; the user corrects it.
+2. **Stored comments.** A comment is content:
+   - its words;
+   - who said it and when;
+   - where it applies (client, country, groups, sections, or all);
+   - pattern or specific;
+   - on or off.
+
+   The team's template rules (decision 2) are the first comments, for all
+   clients. PSI's and Amref's past comments follow, in their own words.
+3. **The matcher.** It picks the closest past list or sheets, and says why in
+   one line.
+4. **The draft builder.** It copies the source and applies the matching
+   comments in full through the body's abilities. The checker runs after.
+   Every change has a reason and a source.
+5. **The prompt handler.** Many prompts are taken at once. Each is applied in
+   full and reported where it landed ("58 sheets, skipped 4 Medical"), and the
+   user undoes it if it is wrong. When the AI cannot settle a prompt, it asks
+   one question.
+6. **The review.** After every build or prompt, the system lists:
+   - the few points it could not settle, each as one question;
+   - the checker's findings;
+   - where each comment landed.
+
+   The user answers those points or writes prompts. This replaces the old QA
+   workbook and its Decisions answer grammar (deleted in part B). There is no
+   Excel round trip and no answer syntax to learn.
+7. **Carrying forward.** A new job is *offered* earlier comments whose context
+   matches. The team switches each on or off. Nothing carries over silently.
+
+## Acceptance
+
+- **The split (A).** All tests of the body pass, and the import rule holds.
+  The validation report and bank report for the bank are unchanged.
+- **The delete (B, C).** `make test` passes with the brain's tests removed. The
+  app runs and states what it cannot do yet.
+- **The rebuild (D):**
+  - PSI's three rounds of comments, entered as content with no code change,
+    reproduce run 26.
+  - Amref's draft plus the team's comments, as content, reaches the team's
+    list.
+  - Adding a client needs no code change.
+
+## As built: step A, the split (2026-11-20, branch `body-and-brain`)
+
+**Three mixed files were cut, and the body's last link to the client rules was
+removed.** Every cut is a move: the code is unchanged.
+
+| Was in | Moved to | What moved |
+|---|---|---|
+| `generate.py` | **`plan.py`** (body, 391 lines) | The sheet plan (`Target`, `Plan`, `PlannedRow`, `Suggestion`), the marks maths (`share_marks`, `spread_marks`, `rebalance_to_100`, `check_total`, …), and adding and dropping rows. `generate` imports them back for the brain modules that still use them |
+| `refine.py` | **`drafts.py`** (body, 290 lines) | The draft reader (`read_draft`, `visible_tabs`, `tab_group`, `Draft`, …) |
+| `refine.py` | **`previous.py`** | `Previous`, the previous-list holder |
+| `reports.py` | **`qa_report.py`** (brain) | The QA report of a generated workbook |
+
+`check.check_workbook` no longer imports the client-rule checks. The flow
+passes them in as `extra`.
+
+**Sizes.** The body is 22 modules, 4,777 lines. The brain is 22 modules, 7,080
+lines.
+
+**A new import-linter contract, "The body never uses the brain"**, lists both
+sets. All 5 contracts are kept.
+
+**Checked:**
+- 368 Python tests;
+- the import contracts;
+- the web import check;
+- the API contract check: unchanged;
+- the typecheck and 17 web tests.
+
+All pass, as before the split. `make` itself cannot run on this machine until
+the Xcode licence is accepted, so its steps were run one by one.
+
+**Not done in A, moved to A2.** The body still holds client data in code:
+- `schema.CLIENT_TOKENS` and `CLIENT_NAMES`;
+- `privacy.CLIENT_ALIASES`;
+- `check.check_kenya_columns`.
+
+Client names and full names belong in each client's record in the bank. That
+also hides a new client's full name better: today "Amref Health Africa" is
+sent as "[CLIENT] Health Africa". The Kenya columns become team content in
+part D. Comments that cite a client as the reason for a rule stay: they are
+history, not behaviour.
+
+## Open questions
+
+1. **Who adds comments?** Only the team, or later the client directly?
+2. **How does the team point at a row or sheet in a prompt?** Screenshots
+   cannot be sent to the model.
+3. **The API and web app.** Keep Flask + TanStack and replace the pages, or
+   redesign the UI around the job loop?

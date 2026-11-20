@@ -13,11 +13,36 @@ phone numbers: they are never kept, logged or sent anywhere.
 """
 
 import re
-from typing import List, Optional, Sequence, Tuple
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import openpyxl
 
-from . import refine as rf
+from . import drafts as rf
+from .categories import category_kind
+
+_PEOPLE = re.compile(r"consult|training|trainer|facilitat|translat|interpret|research|psycho|counsel|"
+                     r"clinical|legal|audit|advis|evaluat|photograph|videograph|writer|editing", re.I)
+
+
+@dataclass
+class Previous:
+    """The client's previous category list (spec 18 D): names only, never its suppliers."""
+    names: List[str]
+    label: str = ""                 # e.g. "2025-2026"
+    file: str = ""
+    tabs: List[str] = field(default_factory=list)
+    tab_of: Dict[str, str] = field(default_factory=dict)      # name -> the tab it was read from (spec 19 B)
+
+    def consultancy(self, name: str) -> bool:
+        """Read from a tab that reads as consultancy ("Prequalified_Consultant")."""
+        tab = self.tab_of.get(name, "").replace("_", " ")
+        return bool(tab) and (category_kind(tab) == "consultancy" or bool(_PEOPLE.search(tab)))
+
+    @property
+    def called(self) -> str:
+        return f"the client's {self.label} list" if self.label else "the client's previous list"
+
 
 _CODE = re.compile(r"^\s*[A-Za-z]{1,6}\s*/\s*\d{1,4}(?:\s*/\s*[\d\s-]{2,12}?)?\s*[/:–-]\s+")
 _COUNT = re.compile(r"\s*\(\s*\d+\s*\)\s*$")
@@ -60,13 +85,13 @@ def _draft_names(ws) -> List[str]:
     return [d.description for d in rf._read_tab(ws)]
 
 
-def read_previous(path: str, sheets: Optional[Sequence[str]] = None, label: str = "") -> rf.Previous:
+def read_previous(path: str, sheets: Optional[Sequence[str]] = None, label: str = "") -> Previous:
     """The previous list's category names, each once, in the file's order.
     `sheets`: the tabs to read; with none, every visible tab laid out as
     results, or else the first visible tab with a draft-layout list."""
     if path.lower().endswith(".csv"):
         names = [d.description for d in rf.read_draft(path)]
-        return rf.Previous(_unique(names), label, path, [])
+        return Previous(_unique(names), label, path, [])
     wb = openpyxl.load_workbook(path, data_only=True)
     tabs = [s for s in sheets or [] if s]
     for t in tabs:
@@ -92,7 +117,7 @@ def read_previous(path: str, sheets: Optional[Sequence[str]] = None, label: str 
     for t, ns in found:                                 # each name's first tab (spec 19 B)
         for n in ns:
             tab_of.setdefault(_key(n), t)
-    return rf.Previous(names, label, path, [t for t, _ in found], {n: tab_of[_key(n)] for n in names})
+    return Previous(names, label, path, [t for t, _ in found], {n: tab_of[_key(n)] for n in names})
 
 
 def _key(name: str) -> str:

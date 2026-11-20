@@ -488,7 +488,7 @@ def test_replies_are_checked_not_trusted():
 
 
 def test_model_proposes_and_review_applies(corpus, tmp_path):
-    from tendersure.reports import write_qa_report
+    from tendersure.qa_report import write_qa_report
     from tendersure.review import apply_answers, decision_items, read_answers, read_proposals
     _, g = _gen(corpus)
     p = g.plan(Target("AAA-ET-2026-031", "Provision of Catering Services", "AAA"))
@@ -688,7 +688,7 @@ def test_repeated_flags_collapse_into_one_decision(corpus):
 
 
 def test_review_answers_are_applied_and_reported(corpus, tmp_path):
-    from tendersure.reports import write_qa_report
+    from tendersure.qa_report import write_qa_report
     from tendersure.review import apply_answers, read_answers
     plans, items = _batch(corpus)
     q = next(i for i in items if i.type == "question")

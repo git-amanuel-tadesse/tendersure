@@ -38,3 +38,24 @@ allowed_importers = ["tendersure_cli", "tendersure_api"]
 name = "The API and the CLI are independent: neither imports the other"
 type = "independence"
 modules = ["tendersure_cli", "tendersure_api"]
+
+# Spec 22 A: the body (read, bank, sheet plan and marks, write, check, AI access) knows no client and never
+# uses the brain (what to build, how comments apply), which is deleted and rebuilt.
+[[tool.importlinter.contracts]]
+name = "The body never uses the brain"
+type = "forbidden"
+source_modules = [
+    "tendersure.schema", "tendersure.paths", "tendersure.parser", "tendersure.store", "tendersure.bank",
+    "tendersure.trust", "tendersure.validate", "tendersure.check", "tendersure.writer", "tendersure.llm",
+    "tendersure.privacy", "tendersure.parallel", "tendersure.similarity", "tendersure.grouping",
+    "tendersure.categories", "tendersure.category_llm", "tendersure.previous", "tendersure.drafts",
+    "tendersure.plan", "tendersure.reports", "tendersure.learned_store", "tendersure.testing",
+]
+forbidden_modules = [
+    "tendersure.generate", "tendersure.gating", "tendersure.yesno", "tendersure.naming", "tendersure.glossary",
+    "tendersure.requirements", "tendersure.client_rules", "tendersure.rule_checks", "tendersure.selectors",
+    "tendersure.reviewer", "tendersure.review", "tendersure.research", "tendersure.learned_review",
+    "tendersure.benchmark", "tendersure.profile", "tendersure.suggest_rules", "tendersure.refine",
+    "tendersure.catlist", "tendersure.brief", "tendersure.check_ai", "tendersure.evaluate",
+    "tendersure.qa_report", "tendersure.flows",
+]

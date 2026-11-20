@@ -20,7 +20,7 @@ import openpyxl
 from openpyxl.styles import Side
 from openpyxl.utils import get_column_letter
 
-from .generate import Plan, check_total
+from .plan import Plan, check_total
 from .parser import header_columns, section_key
 from .schema import LAYOUT
 

@@ -48,7 +48,13 @@ def check(workbook: str, client: Optional[str] = None, categories: Optional[str]
         def yes_is(rows, i):
             v = book.lookup(trust.context_key(rows, i))
             return v.yes_is if v else None
-    findings = ck.check_workbook(workbook, client, cats, against, yes_is, rules)
+    extra = None
+    if cats is not None or rules:
+        from ..rule_checks import check_rules
+
+        def extra(sheet, category):
+            return check_rules(sheet, category, rules)
+    findings = ck.check_workbook(workbook, client, cats, against, yes_is, extra)
     if model.wanted()[0]:
         from .. import check_ai
         findings += check_ai.read(workbook, model.name, client=client, brief=brief)
