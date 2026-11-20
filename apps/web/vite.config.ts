@@ -14,5 +14,6 @@ export default defineConfig({
     proxy: { "/api": { target: "http://127.0.0.1:8765" } },
   },
   build: { outDir: "dist", emptyOutDir: true },
-  test: { environment: "node", include: ["src/**/*.test.ts"] },
+  // the pure helpers the tests covered left with the old review (spec 22 B); the new brain brings its own
+  test: { environment: "node", include: ["src/**/*.test.ts"], passWithNoTests: true },
 });

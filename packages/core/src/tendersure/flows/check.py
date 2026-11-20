@@ -7,10 +7,8 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional
 
 from .. import categories as cat
-from .. import trust
-from .. import yesno
 from ..paths import current
-from .common import Model, log
+from .common import log
 
 
 @dataclass
@@ -35,29 +33,12 @@ class CheckResult:
 
 
 def check(workbook: str, client: Optional[str] = None, categories: Optional[str] = None,
-          against: Optional[str] = None, yes_no: Optional[str] = None, out: Optional[str] = None,
-          model: Model = Model(), brief: str = "", client_rules: Optional[str] = None) -> CheckResult:
+          against: Optional[str] = None, out: Optional[str] = None) -> CheckResult:
+    """Every platform and template rule the body knows, on a workbook; with `categories`, also that each
+    category has its sheet; with `against`, what changed since generation."""
     from .. import check as ck
-    from .. import client_rules as cr
-    rules_file = client_rules or current().learned("client_rules")
-    rules = cr.for_client(cr.load(rules_file), client) if client and os.path.exists(rules_file) else []
     cats = cat.load(categories) if categories else None
-    yes_is = None
-    book = yesno.load(yes_no or current().learned("yesno_polarity"))
-    if book.verdicts:
-        def yes_is(rows, i):
-            v = book.lookup(trust.context_key(rows, i))
-            return v.yes_is if v else None
-    extra = None
-    if cats is not None or rules:
-        from ..rule_checks import check_rules
-
-        def extra(sheet, category):
-            return check_rules(sheet, category, rules)
-    findings = ck.check_workbook(workbook, client, cats, against, yes_is, extra)
-    if model.wanted()[0]:
-        from .. import check_ai
-        findings += check_ai.read(workbook, model.name, client=client, brief=brief)
+    findings = ck.check_workbook(workbook, client, cats, against)
     out = out or os.path.join(current().reports, os.path.splitext(os.path.basename(workbook))[0] + "_check.xlsx")
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     write_report(findings, out)
@@ -97,20 +78,6 @@ def write_report(findings: List, path: str):
     for sheet, c in sorted(per.items()):
         ws.append([sheet, c["error"], c["warning"]])
     wb.save(path)
-
-
-def suggest_from_edits(generated: str, edited: str, client: str, client_rules: Optional[str] = None) -> list:
-    """Client rules an edited copy suggests (spec 16 C): changes repeated on several sheets, none an
-    existing rule covers."""
-    import openpyxl
-    from .. import client_rules as cr, suggest_rules as sr
-    from ..parser import parse_sheet
-    read = lambda path: [s for s in (parse_sheet(ws, os.path.basename(path)) for ws in
-                                     openpyxl.load_workbook(path, data_only=True).worksheets) if s is not None]
-    before = {s.code: s for s in read(generated)}
-    rules_file = client_rules or current().learned("client_rules")
-    existing = cr.for_client(cr.load(rules_file), client) if os.path.exists(rules_file) else []
-    return sr.new_only(sr.from_edits(before, read(edited), client), existing)
 
 
 def preview_sheet(workbook: str, code: str):

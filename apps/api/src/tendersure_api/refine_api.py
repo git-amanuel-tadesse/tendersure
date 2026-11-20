@@ -1,7 +1,6 @@
-"""/api/exercises/<id>/refine: the client's draft category list (spec 18 A-C), read from an uploaded file.
-
-Reading a draft starts the category list from it, exactly as written; the list and its comments are
-/refine/list (list_api, spec 21). The exercise's refine/ folder holds:
+"""/api/exercises/<id>/refine: the client's draft category list (spec 18 A-C), read from an uploaded file,
+exactly as written. Shaping it into a list returns with the new brain (spec 22 D). The exercise's refine/
+folder holds:
 
     refine/draft.json      the draft: the uploaded file, its tabs, its rows
     refine/history/<when>/ what a new draft replaced
@@ -20,14 +19,14 @@ from pydantic import BaseModel, Field
 from tendersure import flows
 
 from .exercises import ExercisePath
-from .list_api import restart
 from .schemas import Draft
 from .workspaces import NotFound
 
 bp = APIBlueprint("refine", __name__, url_prefix="/api/exercises/<exercise_id>/refine",
                   abp_tags=[Tag(name="refine")])
-# files of the refinement before spec 21 (an AI proposal and its review): moved to history by a new draft
-_EARLIER = ("revised.json", "final.json", "previous.json")
+# files of the earlier refinement (spec 01, the comment list of spec 21): moved to history by a new draft
+_EARLIER = ("revised.json", "final.json", "previous.json", "list.json", "pending.json", "comments.jsonl",
+            "categories.json")
 
 
 class DraftState(BaseModel):
@@ -117,8 +116,8 @@ def get_state(path: ExercisePath):
 
 @bp.post("/draft", responses={200: RefineState})
 def choose_draft(path: ExercisePath, body: ChooseDraft):
-    """Read the draft from an uploaded file (one tab, or several as one draft). The category list starts
-    again from it, exactly as written; the earlier list and its comments move to refine/history/."""
+    """Read the draft from an uploaded file (one tab, or several as one draft), exactly as written. What an
+    earlier reading or list left behind moves to refine/history/."""
     eid = path.exercise_id
     folder = _folder(eid)
     src = _upload(eid, body.file)
@@ -134,5 +133,4 @@ def choose_draft(path: ExercisePath, body: ChooseDraft):
             os.replace(_file(folder, n), os.path.join(keep, n))
     _write(folder, "draft.json", DraftState(file=body.file, sheets=sheets, tabs=tabs,
                                          drafts=[Draft.of(d) for d in drafts]).model_dump())
-    restart(folder, drafts, body.file, sheets)
     return _state(folder)

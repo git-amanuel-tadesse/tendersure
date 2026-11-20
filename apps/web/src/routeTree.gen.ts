@@ -13,9 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BankRouteImport } from './routes/bank'
 import { Route as ExercisesExerciseIdRouteImport } from './routes/exercises.$exerciseId'
 import { Route as ExercisesExerciseIdIndexRouteImport } from './routes/exercises.$exerciseId.index'
-import { Route as ExercisesExerciseIdCategoriesRouteImport } from './routes/exercises.$exerciseId.categories'
 import { Route as ExercisesExerciseIdFilesRouteImport } from './routes/exercises.$exerciseId.files'
-import { Route as ExercisesExerciseIdGenerateRouteImport } from './routes/exercises.$exerciseId.generate'
 import { Route as ExercisesExerciseIdRefineRouteImport } from './routes/exercises.$exerciseId.refine'
 
 const IndexRoute = IndexRouteImport.update({
@@ -39,22 +37,10 @@ const ExercisesExerciseIdIndexRoute =
     path: '/',
     getParentRoute: () => ExercisesExerciseIdRoute,
   } as any)
-const ExercisesExerciseIdCategoriesRoute =
-  ExercisesExerciseIdCategoriesRouteImport.update({
-    id: '/categories',
-    path: '/categories',
-    getParentRoute: () => ExercisesExerciseIdRoute,
-  } as any)
 const ExercisesExerciseIdFilesRoute =
   ExercisesExerciseIdFilesRouteImport.update({
     id: '/files',
     path: '/files',
-    getParentRoute: () => ExercisesExerciseIdRoute,
-  } as any)
-const ExercisesExerciseIdGenerateRoute =
-  ExercisesExerciseIdGenerateRouteImport.update({
-    id: '/generate',
-    path: '/generate',
     getParentRoute: () => ExercisesExerciseIdRoute,
   } as any)
 const ExercisesExerciseIdRefineRoute =
@@ -68,18 +54,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bank': typeof BankRoute
   '/exercises/$exerciseId': typeof ExercisesExerciseIdRouteWithChildren
-  '/exercises/$exerciseId/categories': typeof ExercisesExerciseIdCategoriesRoute
   '/exercises/$exerciseId/files': typeof ExercisesExerciseIdFilesRoute
-  '/exercises/$exerciseId/generate': typeof ExercisesExerciseIdGenerateRoute
   '/exercises/$exerciseId/refine': typeof ExercisesExerciseIdRefineRoute
   '/exercises/$exerciseId/': typeof ExercisesExerciseIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bank': typeof BankRoute
-  '/exercises/$exerciseId/categories': typeof ExercisesExerciseIdCategoriesRoute
   '/exercises/$exerciseId/files': typeof ExercisesExerciseIdFilesRoute
-  '/exercises/$exerciseId/generate': typeof ExercisesExerciseIdGenerateRoute
   '/exercises/$exerciseId/refine': typeof ExercisesExerciseIdRefineRoute
   '/exercises/$exerciseId': typeof ExercisesExerciseIdIndexRoute
 }
@@ -88,9 +70,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/bank': typeof BankRoute
   '/exercises/$exerciseId': typeof ExercisesExerciseIdRouteWithChildren
-  '/exercises/$exerciseId/categories': typeof ExercisesExerciseIdCategoriesRoute
   '/exercises/$exerciseId/files': typeof ExercisesExerciseIdFilesRoute
-  '/exercises/$exerciseId/generate': typeof ExercisesExerciseIdGenerateRoute
   '/exercises/$exerciseId/refine': typeof ExercisesExerciseIdRefineRoute
   '/exercises/$exerciseId/': typeof ExercisesExerciseIdIndexRoute
 }
@@ -100,18 +80,14 @@ export interface FileRouteTypes {
     | '/'
     | '/bank'
     | '/exercises/$exerciseId'
-    | '/exercises/$exerciseId/categories'
     | '/exercises/$exerciseId/files'
-    | '/exercises/$exerciseId/generate'
     | '/exercises/$exerciseId/refine'
     | '/exercises/$exerciseId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/bank'
-    | '/exercises/$exerciseId/categories'
     | '/exercises/$exerciseId/files'
-    | '/exercises/$exerciseId/generate'
     | '/exercises/$exerciseId/refine'
     | '/exercises/$exerciseId'
   id:
@@ -119,9 +95,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bank'
     | '/exercises/$exerciseId'
-    | '/exercises/$exerciseId/categories'
     | '/exercises/$exerciseId/files'
-    | '/exercises/$exerciseId/generate'
     | '/exercises/$exerciseId/refine'
     | '/exercises/$exerciseId/'
   fileRoutesById: FileRoutesById
@@ -162,25 +136,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExercisesExerciseIdIndexRouteImport
       parentRoute: typeof ExercisesExerciseIdRoute
     }
-    '/exercises/$exerciseId/categories': {
-      id: '/exercises/$exerciseId/categories'
-      path: '/categories'
-      fullPath: '/exercises/$exerciseId/categories'
-      preLoaderRoute: typeof ExercisesExerciseIdCategoriesRouteImport
-      parentRoute: typeof ExercisesExerciseIdRoute
-    }
     '/exercises/$exerciseId/files': {
       id: '/exercises/$exerciseId/files'
       path: '/files'
       fullPath: '/exercises/$exerciseId/files'
       preLoaderRoute: typeof ExercisesExerciseIdFilesRouteImport
-      parentRoute: typeof ExercisesExerciseIdRoute
-    }
-    '/exercises/$exerciseId/generate': {
-      id: '/exercises/$exerciseId/generate'
-      path: '/generate'
-      fullPath: '/exercises/$exerciseId/generate'
-      preLoaderRoute: typeof ExercisesExerciseIdGenerateRouteImport
       parentRoute: typeof ExercisesExerciseIdRoute
     }
     '/exercises/$exerciseId/refine': {
@@ -194,17 +154,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface ExercisesExerciseIdRouteChildren {
-  ExercisesExerciseIdCategoriesRoute: typeof ExercisesExerciseIdCategoriesRoute
   ExercisesExerciseIdFilesRoute: typeof ExercisesExerciseIdFilesRoute
-  ExercisesExerciseIdGenerateRoute: typeof ExercisesExerciseIdGenerateRoute
   ExercisesExerciseIdRefineRoute: typeof ExercisesExerciseIdRefineRoute
   ExercisesExerciseIdIndexRoute: typeof ExercisesExerciseIdIndexRoute
 }
 
 const ExercisesExerciseIdRouteChildren: ExercisesExerciseIdRouteChildren = {
-  ExercisesExerciseIdCategoriesRoute: ExercisesExerciseIdCategoriesRoute,
   ExercisesExerciseIdFilesRoute: ExercisesExerciseIdFilesRoute,
-  ExercisesExerciseIdGenerateRoute: ExercisesExerciseIdGenerateRoute,
   ExercisesExerciseIdRefineRoute: ExercisesExerciseIdRefineRoute,
   ExercisesExerciseIdIndexRoute: ExercisesExerciseIdIndexRoute,
 }

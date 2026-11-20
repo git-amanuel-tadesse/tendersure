@@ -237,6 +237,85 @@ sent as "[CLIENT] Health Africa". The Kenya columns become team content in
 part D. Comments that cite a client as the reason for a rule stay: they are
 history, not behaviour.
 
+## As built: steps B and C, the delete (2026-11-20)
+
+**Kept outside git first.** Commit `7fbae11` is tagged `before-brain-rebuild`
+(the old brain, working). These yardsticks are in `samples/yardsticks/`
+(git-ignored), with a README there:
+- PSI's run 26: the workbook, its QA file, its settings, its categories table,
+  and PSI's client rules and rulings;
+- the team's Amref list, with Amref's draft;
+- the team's Amref comment logs.
+
+**Deleted:**
+- **Core brain modules (22):**
+  - building: `generate`, `requirements`, `gating`, `yesno`;
+  - names: `naming`, `glossary`;
+  - client rules: `client_rules`, `rule_checks`, `profile`, `suggest_rules`;
+  - AI and review: `selectors`, `reviewer`, `review`, `qa_report`, `check_ai`, `evaluate`;
+  - research and learning: `research`, `learned_review`;
+  - the category list: `refine`, `catlist`, `brief`, `benchmark`.
+- **Flows:** `benchmark`, `catlist`, `evaluate`, `generate`, `learn`,
+  `refine`, `research` and `rules`. `common` lost its learned-file and
+  research helpers. `categories` lost the table checks and the client-list
+  import. `check` lost the Yes/No book, the client rules, the AI read and the
+  rule suggestions.
+- **CLI subcommands:** `refine`, `refine-evaluate`, `research`, `learn`,
+  `glossary`, `generate`, `privacy-check`, `evaluate-model`, `evaluate`.
+  `ingest`, `categories` and `check` stay.
+- **API routes:**
+  - the list and its comments;
+  - the categories table;
+  - generate (runs, answers, apply, final, bank, preview);
+  - benchmark, client rules and profile.
+
+  The API contract dropped from 38 paths to 15.
+- **Web:**
+  - the categories and generate pages;
+  - the Decisions, finish, benchmark, profile, client-rules and preview cards;
+  - the comment-list components;
+  - the review helpers (answers, triage, items) and their tests;
+  - `DataTable`, which nothing used.
+
+**Kept as abilities (body):**
+- `acronyms.acronym_for`, moved out of `naming`. It gives the same acronyms.
+- New: `plan.from_sheet`. It copies a source sheet into a plan unchanged, the
+  generic part of the old generator's start: rows, sections, totals, marks.
+- `tendersure/brain/`: an empty package for the new brain. The import rule
+  now forbids the body from using `tendersure.brain` and `tendersure.flows`.
+
+**C: what the app does in between:**
+- Exercises, uploads, and the bank (unchanged).
+- **The client's draft**, read as written, with the rows shown. Reading the
+  same file again keeps the tabs read last time, and the confirmation names
+  the change (the 11 Nov loss of a tab, issue 1a). The brief box is kept for
+  part D.
+- **Checks:** a Check button on each uploaded `.xlsx`, run as a job (new route
+  `POST /api/exercises/<id>/check`). The report goes to `checks/`.
+- A notice on every exercise says that building and shaping are being rebuilt.
+
+**Tests:**
+- **The classifier.** Tests were sorted by what they use: a test that touched a
+  deleted module or flow went; the rest stayed. That was 55 of 180 in
+  `test_pipeline`, 7 of 17 in `test_draft_tabs_previous`, and none of
+  `test_flows` or `test_catlist`.
+- **New tests:**
+  - `test_body.py`: the copy, the marks maths, adding and dropping rows, the
+    writer and the check on a written workbook. Every old test of these went
+    through the deleted generator.
+  - `test_check.py` for the new route.
+  - New CLI tests.
+- **Totals:** 167 Python tests. The 5 import contracts are kept. The web
+  typechecks and builds; it has no unit tests left (`passWithNoTests`).
+- **Checked by hand:** the real server, Amref's draft, and a check job on PSI's
+  criteria draft (842 errors in 4 s, report written to
+  `workspaces/psi/checks/`).
+
+**Not done yet:**
+- The client names still in the body's code move to the bank in A2.
+- The 22 `EGM.md` contracts describe the code before B. They are not
+  committed and need a fresh bootstrap.
+
 ## Open questions
 
 1. **Who adds comments?** Only the team, or later the client directly?

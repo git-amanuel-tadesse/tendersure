@@ -71,16 +71,11 @@ def _invalid(e):
 
 def create_app(web_dist: Optional[str] = WEB_DIST, workspaces: Optional[str] = None) -> OpenAPI:
     from .bank import bp as bank
-    from .categories_api import bp as categories
+    from .check_api import bp as check
     from .exercises import MAX_UPLOAD, bp as exercises
-    from .benchmark_api import bp as benchmark
-    from .rules_api import bp as rules
-    from .rules_api import pbp as profile
-    from .generate_api import bp as generate
     from .jobs import Runner
     from .jobs_api import bp as jobs
     from .refine_api import bp as refine
-    from .list_api import bp as category_list
     from .workspaces import Workspaces
     app = OpenAPI(__name__, info=Info(title="TenderSure", version=VERSION), doc_ui=False, static_folder=None,
                   validation_error_callback=_invalid)
@@ -151,12 +146,7 @@ def create_app(web_dist: Optional[str] = WEB_DIST, workspaces: Optional[str] = N
     app.register_api(jobs)
     app.register_api(bank)
     app.register_api(refine)
-    app.register_api(category_list)
-    app.register_api(categories)
-    app.register_api(generate)
-    app.register_api(benchmark)
-    app.register_api(rules)
-    app.register_api(profile)
+    app.register_api(check)
 
     # Plain Flask routes, outside the OpenAPI document: the document itself,
     # and the built web app (apps/web/dist) - its files, and index.html for

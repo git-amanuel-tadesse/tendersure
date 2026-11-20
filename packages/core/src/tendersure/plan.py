@@ -13,8 +13,9 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 from .parser import Row, Sheet, StructuralRow, section_key
-from .schema import SECTION_KEYS, TOTAL_MARKS
+from .schema import LAYOUT, SECTION_KEYS, TOTAL_MARKS
 from .similarity import Match
+from .trust import context_key
 from .validate import Finding, validate_sheet
 
 
@@ -389,3 +390,33 @@ def drop_row(plan: Plan, index: int, reason: str):
             nxt.section_label = p.section_label
     del plan.rows[index]
     plan.dropped.append((p, reason))
+
+
+def _ordered_rows(sheet: Sheet):
+    items = [("question", r.excel_row, r) for r in sheet.rows]
+    items += [("total" if "total marks" in s.label.lower() else "subtotal", s.excel_row, s)
+              for s in sheet.structural]
+    return sorted(items, key=lambda x: x[1])
+
+
+def from_sheet(source: Match, target: Target) -> Plan:
+    """A plan that copies the source sheet as it is: every question unchanged (REUSED, with the cell it came
+    from), its sections, sub totals and total, and its marks. What to change in it is the brain's call; this
+    only makes the copy (spec 22: the draft builder copies the source, then applies what the brief and the
+    comments ask)."""
+    sk = source.sheet
+    rows: List[PlannedRow] = []
+    last_section = None
+    for kind, xr, obj in _ordered_rows(sk):
+        if kind != "question":
+            rows.append(PlannedRow(kind=kind, source=f"{sk.name}!r{xr}"))
+            continue
+        p = PlannedRow(kind="question", row=deepcopy(obj), source=f"{sk.name}!r{xr}", client=sk.client,
+                       ctx_key=context_key(sk.rows, sk.rows.index(obj)))
+        if p.row.section != last_section:
+            p.section_label = last_section = p.row.section
+        rows.append(p)
+    plan = Plan(target=target, skeleton=source, matches=[source], rows=rows, n_columns=len(LAYOUT))
+    plan.marks_source = {key: sk.name for key in plan.section_marks()}
+    plan.findings = validate_sheet(to_sheet(plan))
+    return plan

@@ -5,7 +5,6 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-import openpyxl
 import pytest
 
 from tendersure import flows
@@ -112,19 +111,14 @@ def test_a_job_running_or_queued_when_the_server_stopped_is_interrupted(runner, 
 
 
 def test_a_real_step_reports_through_its_job(runner, tmp_path):
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    ws["B3"], ws["C3"] = "No", "Category Description"
-    for i, (n, t) in enumerate([(1, "Supply of office stationery"), (2, "Provision of travel agency services")], 4):
-        ws.cell(i, 2, n)
-        ws.cell(i, 3, t)
-    wb.save(tmp_path / "d.xlsx")
-    job = runner.submit("refine.propose", "Refine d.xlsx", lambda: {"proposed": flows.propose_file(
-        str(tmp_path / "d.xlsx"), "AAA", out=str(tmp_path / "rev.xlsx"), bank=str(tmp_path / "none"),
-        research=str(tmp_path / "r.csv"), model=flows.Model(off=True)).proposed})
+    from tendersure.testing import write_corpus
+    (tmp_path / "corpus").mkdir()
+    corpus = write_corpus(tmp_path / "corpus")
+    job = runner.submit("ingest", "Add the corpus", lambda: {"sheets": flows.ingest(
+        str(corpus), str(tmp_path / "bank.sqlite"), str(tmp_path / "reports")).sheets})
     done = runner.wait(job.id)
-    assert done.status == DONE and done.result == {"proposed": 2}
-    assert any(x.startswith("refine: 2 draft rows -> 2 proposed categories") for x in done.lines)
+    assert done.status == DONE and done.result["sheets"] > 0
+    assert any("validation_report.xlsx" in x for x in done.lines)
 
 
 def test_the_api_shows_jobs(client):

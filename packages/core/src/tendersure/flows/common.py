@@ -1,24 +1,18 @@
-"""What every flow shares: where the sheets come from, which model runs, the
-learned files, and how a flow reports.
+"""What every flow shares: where the sheets come from, which model runs,
+and how a flow reports.
 
 A flow reports through the `tendersure` logger (`log.info` for each line a
 person should see) and returns a result; it never prints and never exits.
 The CLI prints those lines; the API keeps them as a job's progress.
 """
 
-import csv
 import glob
 import logging
 import os
-from collections import Counter, defaultdict
+from collections import Counter
 from dataclasses import dataclass
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
 
-from .. import gating
-from .. import glossary as gl
-from .. import research as rs
-from .. import trust
-from ..categories import Category
 from ..parser import Sheet, parse_workbook
 from ..paths import current
 
@@ -143,71 +137,3 @@ def _parse_cached(path: str) -> List[Sheet]:
     with open(cached, "wb") as fh:
         pickle.dump(sheets, fh)
     return sheets
-
-
-def past_categories(bank: str) -> List[str]:
-    """Category descriptions from past exercises, for suggested additions."""
-    if not os.path.exists(bank):
-        return []
-    from ..store import BankStore
-    seen = {}
-    for s in BankStore(bank).load_sheets():
-        if s.description:
-            seen.setdefault(" ".join(s.description.lower().split()), s.description.strip())
-    return sorted(seen.values())
-
-
-def groups_for(sheets: List[Sheet], cats: List[Category], client: str) -> Dict[str, str]:
-    """Advert group per past sheet, via the category number at the end of its code."""
-    by_num = {c.number: c.group for c in cats}
-    out = {}
-    for s in sheets:
-        if s.client != client or not s.code:
-            continue
-        digits = "".join(ch for ch in s.code.split("-")[-1].split("_")[-1] if ch.isdigit())
-        if digits and int(digits) in by_num:
-            out[s.name] = by_num[int(digits)]
-    return out
-
-
-def read_marks(path: str) -> Dict[str, Dict[str, float]]:
-    out: Dict[str, Dict[str, float]] = defaultdict(dict)
-    with open(path, newline="") as fh:
-        for row in csv.DictReader(fh):
-            out[row["code"].strip()][row["section"].strip()] = float(row["marks"])
-    return out
-
-
-# --- the learned files -----------------------------------------------------------
-
-def audience(path: str, sheets: List[Sheet]) -> "gating.Book":
-    """Who answers each question; seeded from the bank the first time."""
-    entries = gating.load(path)
-    if not entries:
-        entries = gating.seed(trust.usable(sheets, trust.grade(sheets)))
-        gating.save(entries, path)
-        log.info(f"audience: seeded {len(entries)} questions from the bank -> {path}")
-    return gating.Book(entries)
-
-
-def glossary(path: str, sheets: List[Sheet]) -> "gl.Glossary":
-    """The team's glossary; seeded from the bank the first time."""
-    if os.path.exists(path):
-        return gl.Glossary(gl.load(path))
-    entries = gl.seed(trust.usable(sheets, trust.grade(sheets)))
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    gl.save(entries, path)
-    log.info(f"glossary: seeded {len(entries)} entries from the bank -> {path}")
-    return gl.Glossary(entries)
-
-
-def research_tools(research: str, sheets: List[Sheet], model: Model):
-    """The research table, the bank's knowledge and (with a model) the web."""
-    table = rs.load(research)
-    table.target = research                   # saved as findings arrive (Table.checkpoint)
-    bank = rs.BankKnowledge(trust.usable(sheets, trust.grade(sheets))) if sheets else None
-    use_model, why_not = model.wanted()
-    web = rs.WebResearcher(model=model.name) if use_model else None
-    if web is None:
-        log.info(f"research: our own data only ({why_not})")
-    return table, bank, web

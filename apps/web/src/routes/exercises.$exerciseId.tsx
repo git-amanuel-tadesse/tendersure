@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { ErrorNotice, Spinner } from "../components/ui";
+import { ErrorNotice, Notice, Spinner } from "../components/ui";
 import { useExercise } from "../lib/api";
 
 export const Route = createFileRoute("/exercises/$exerciseId")({ component: ExerciseLayout });
@@ -13,10 +13,8 @@ function ExerciseLayout() {
   if (ex.error) return <ErrorNotice error={ex.error} />;
   if (!ex.data) return <Spinner />;
   const steps = [
-    { to: "/exercises/$exerciseId/refine", label: "1 · Refine categories" },
-    { to: "/exercises/$exerciseId/categories", label: "2 · Categories table" },
-    { to: "/exercises/$exerciseId/generate", label: "3 · Generate criteria" },
-    { to: "/exercises/$exerciseId/files", label: "Files" },
+    { to: "/exercises/$exerciseId/refine", label: "The client's draft" },
+    { to: "/exercises/$exerciseId/files", label: "Files and checks" },
   ] as const;
   return (
     <>
@@ -27,7 +25,11 @@ function ExerciseLayout() {
           {ex.data.client} · sheet codes {ex.data.prefix}{/[A-Za-z0-9]$/.test(ex.data.prefix) ? "-" : ""}001…{ex.data.client_name && ` · “${ex.data.client_name}” in questions`}
         </p>
       </div>
-      <nav className="mb-6 flex gap-6 border-b border-zinc-200 dark:border-zinc-800">
+      <Notice tone="warn" title="Building criteria and shaping the category list are being rebuilt">
+        For now an exercise holds the client's files, reads their draft list as written, and checks workbooks.
+        The new way of drafting from past work, with comments the AI applies, comes next.
+      </Notice>
+      <nav className="mb-6 mt-4 flex gap-6 border-b border-zinc-200 dark:border-zinc-800">
         {steps.map((s) => (
           <Link key={s.to} to={s.to} params={{ exerciseId }} className={tab} activeProps={active}>{s.label}</Link>
         ))}

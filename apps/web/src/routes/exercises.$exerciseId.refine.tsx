@@ -1,55 +1,52 @@
-/** Step 1: the category list, shaped by the team's comments (spec 21): the client's draft as written, then
- * comments in the margin, each read by the AI, checked, and applied or rejected by a team member. */
-import { type Inputs, links, type Schemas } from "@tendersure/api-client";
-import { createFileRoute, Link } from "@tanstack/react-router";
+/** The client's draft list, read as written (spec 18 A-C): one tab, or several read as one draft. Shaping it
+ * into the list for the client returns with the new brain (spec 22 D). */
+import type { Inputs, Schemas } from "@tendersure/api-client";
+import { createFileRoute } from "@tanstack/react-router";
 import { type ReactNode, useMemo, useState } from "react";
 import { BriefBox } from "../components/BriefBox";
-import { CheckPanel } from "../components/list/CheckPanel";
-import { CommentMargin } from "../components/list/CommentMargin";
-import { grouped, ListDocument } from "../components/list/ListDocument";
-import { Badge, Button, Card, Check, ErrorNotice, Field, linkButton, Notice, Select } from "../components/ui";
+import { Badge, Button, Card, Check, ErrorNotice, Field, Select } from "../components/ui";
 import { UploadButton } from "../components/UploadButton";
-import { useExercise, useList, useListActions, useRefine, useRefineActions } from "../lib/api";
+import { useExercise, useRefine, useRefineActions } from "../lib/api";
 
-export const Route = createFileRoute("/exercises/$exerciseId/refine")({ component: RefinePage });
+export const Route = createFileRoute("/exercises/$exerciseId/refine")({ component: DraftPage });
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
+const same = (a: string[], b: string[]) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
-function RefinePage() {
+function DraftPage() {
   const { exerciseId } = Route.useParams();
   const state = useRefine(exerciseId);
-  const draft = state.data?.draft ?? null;
-  const list = useList(exerciseId, !!draft);
   if (state.error) return <ErrorNotice error={state.error} />;
   if (!state.data) return null;
-  const decided = list.data?.thread.filter((c) => c.state === "applied").length ?? 0;
+  const draft = state.data.draft ?? null;
   return (
     <div className="space-y-6">
-      <DraftStep exerciseId={exerciseId} draft={draft} commented={decided > 0} />
-      {draft && list.error && <ErrorNotice error={list.error} />}
-      {draft && list.data && <ListStep exerciseId={exerciseId} state={list.data} />}
+      <DraftStep exerciseId={exerciseId} draft={draft} />
+      {draft && <DraftRows draft={draft} />}
+      <BriefBox exerciseId={exerciseId} />
     </div>
   );
 }
 
-// --- 1. the draft ---------------------------------------------------------------------------
-
-function DraftStep({ exerciseId, draft, commented }: {
-  exerciseId: string; draft: Schemas["DraftState"] | null; commented: boolean;
-}) {
+function DraftStep({ exerciseId, draft }: { exerciseId: string; draft: Schemas["DraftState"] | null }) {
   const ex = useExercise(exerciseId).data;
   const { chooseDraft } = useRefineActions(exerciseId);
   const [file, setFile] = useState(draft?.file ?? "");
   const [sheets, setSheets] = useState<string[]>(draft?.sheets ?? []);
   const uploads = (ex?.files ?? []).filter((f) => f.path.startsWith("uploads/") && /\.(xlsx|csv)$/i.test(f.path));
+  const tabsOf = (d: Schemas["DraftState"]) => (d.sheets.length ? d.sheets.join(" + ") : "the first tab with a list");
   const choose = (body: Inputs["ChooseDraft"]) => {
-    if (commented && !confirm("Reading a draft starts a new list from it; the current list and its comments are kept in history. Go on?")) return;
+    if (draft) {
+      const next = body.file === draft.file ? `${tabsOf({ ...draft, sheets: body.sheets ?? [] })}` : body.file.replace("uploads/", "");
+      if (!confirm(`Read ${next} instead of ${draft.file.replace("uploads/", "")} / ${tabsOf(draft)} `
+        + `(${draft.drafts.length} rows now)? The current reading is kept in history.`)) return;
+    }
     chooseDraft.mutate(body, { onSuccess: (s) => setSheets(s.draft?.sheets ?? []) });
   };
-  const groups = useMemo(() => [...new Set((draft?.drafts ?? []).map((d) => d.group ?? "–"))], [draft]);
-  const tabsChanged = !!draft && !same([...sheets].sort(), [...draft.sheets].sort());
+  // Reading the same file again keeps the tabs read last time: a plain re-read never drops a tab.
+  const readFile = () => choose({ file, sheets: draft && draft.file === file ? draft.sheets : [] });
+  const tabsChanged = !!draft && !same(sheets, draft.sheets);
   return (
-    <Card title="1 · The client's draft" actions={draft && <Badge tone="good">{draft.drafts.length} rows read</Badge>}>
+    <Card title="The client's draft" actions={draft && <Badge tone="good">{draft.drafts.length} rows read</Badge>}>
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Draft file">
           <Select value={file} onChange={(e) => setFile(e.target.value)} className="min-w-72">
@@ -58,7 +55,7 @@ function DraftStep({ exerciseId, draft, commented }: {
           </Select>
         </Field>
         <UploadButton exerciseId={exerciseId} label="Upload a draft…" accept=".xlsx,.csv" onUploaded={(f) => setFile(f.path)} />
-        <Button disabled={!file} busy={chooseDraft.isPending} onClick={() => choose({ file })}>Read the draft</Button>
+        <Button disabled={!file} busy={chooseDraft.isPending} onClick={readFile}>Read the draft</Button>
       </div>
       {draft && draft.file === file && draft.tabs.length > 1 && (
         <TabPicker tabs={draft.tabs} chosen={sheets} onChange={setSheets}
@@ -69,8 +66,7 @@ function DraftStep({ exerciseId, draft, commented }: {
       <div className="mt-3"><ErrorNotice error={chooseDraft.error} /></div>
       {draft && (
         <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
-          {draft.file.replace("uploads/", "")}{draft.sheets.length > 0 && ` / ${draft.sheets.join(" + ")}`}:
-          {" "}{draft.drafts.length} categories in {groups.length} groups. The list below starts from it, exactly as written.
+          {draft.file.replace("uploads/", "")} / {tabsOf(draft)}: {draft.drafts.length} rows, read exactly as written.
         </p>
       )}
     </Card>
@@ -95,44 +91,34 @@ function TabPicker({ tabs, chosen, onChange, hint, action }: {
   );
 }
 
-// --- 2. the list and its comments --------------------------------------------------------------
-
-function ListStep({ exerciseId, state }: { exerciseId: string; state: Schemas["ListState"] }) {
-  const { categories } = useListActions(exerciseId);
-  const pending = state.pending;
-  const marks = pending?.state === "ready" && pending.list_version === state.version
-    ? pending.changes.filter((c) => c.ticked) : [];
+/** The draft's rows as read: group headings, then each row's number, description and sub-categories. */
+function DraftRows({ draft }: { draft: Schemas["DraftState"] }) {
+  const groups = useMemo(() => {
+    const out = new Map<string, Schemas["Draft"][]>();
+    for (const d of draft.drafts) out.set(d.group || "–", [...(out.get(d.group || "–") ?? []), d]);
+    return [...out.entries()];
+  }, [draft]);
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">2 · The category list</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-zinc-500">
-            {state.rows.length} categories · {grouped(state.rows).length} groups · version {state.version}
-          </span>
-          <a className={linkButton()} href={links.listForClient(exerciseId)}>For the client (.xlsx)</a>
-          <Button variant="secondary" busy={categories.isPending} onClick={() => categories.mutate({ version: `v${state.version}` })}>
-            Make it the categories table
-          </Button>
-        </div>
-      </div>
-      {categories.data && (
-        <Notice tone="good" title={`The categories table now has ${categories.data.count} categories`}>
-          {categories.data.kept.length > 0 && <>Edits the team made on the table were kept: {categories.data.kept.join("; ")}. </>}
-          Next: <Link to="/exercises/$exerciseId/categories" params={{ exerciseId }} className="underline">the categories table</Link>.
-        </Notice>
-      )}
-      <ErrorNotice error={categories.error} />
-      <BriefBox exerciseId={exerciseId} />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_400px]">
-        <div className="min-w-0 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-          <ListDocument rows={state.rows} marks={marks} />
-        </div>
-        <div className="xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:overflow-auto">
-          <CommentMargin exerciseId={exerciseId} state={state} />
-        </div>
-      </div>
-      <CheckPanel exerciseId={exerciseId} version={state.version} />
+    <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+      <table className="w-full border-collapse text-sm">
+        <thead>
+          <tr className="text-left text-zinc-500">
+            <th className="w-16 p-2">Row</th><th className="p-2">Category Description</th><th className="w-1/3 p-2">Sub-categories</th>
+          </tr>
+        </thead>
+        <tbody>
+          {groups.map(([group, rows]) => [
+            <tr key={`g-${group}`}><td colSpan={3} className="bg-zinc-100 p-2 font-semibold dark:bg-zinc-800">{group}</td></tr>,
+            ...rows.map((d) => (
+              <tr key={d.id} className="border-b border-zinc-100 align-top dark:border-zinc-800">
+                <td className="p-2 tabular-nums text-zinc-500">{d.id}</td>
+                <td className="p-2">{d.description}</td>
+                <td className="p-2 text-zinc-600 dark:text-zinc-400">{d.sub_categories.map((s) => <div key={s}>{s}</div>)}</td>
+              </tr>
+            )),
+          ])}
+        </tbody>
+      </table>
     </div>
   );
 }

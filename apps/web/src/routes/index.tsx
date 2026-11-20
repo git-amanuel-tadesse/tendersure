@@ -40,7 +40,7 @@ function Home() {
   const settings = useSettings();
   return (
     <>
-      <PageTitle title="Exercises" subtitle="One client's prequalification round: draft list → revised → final → criteria sheets." />
+      <PageTitle title="Exercises" subtitle="One client's prequalification round: their files, their draft list, and checks of the workbooks." />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Card title="All exercises">
           <ErrorNotice error={exercises.error} />
@@ -70,7 +70,7 @@ function Home() {
                 <Stat label="Questions" value={bank.data.questions.toLocaleString()} />
               </div>
             ) : bank.data ? (
-              <Notice tone="warn">The bank is empty: add past criteria workbooks before generating.</Notice>
+              <Notice tone="warn">The bank is empty: add past criteria workbooks, the work new drafts will start from.</Notice>
             ) : null}
           </Card>
           {settings.data && !settings.data.model.runs && (

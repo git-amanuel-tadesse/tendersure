@@ -1,5 +1,5 @@
 """The client's draft in the browser (spec 18 A-C): one tab or several read as one, hidden tabs never offered;
-reading a draft starts the category list from it (spec 21 A)."""
+reading it changes nothing it read (spec 22: shaping the list returns with the new brain)."""
 
 import io
 import json
@@ -57,16 +57,16 @@ def _upload(client, eid, name, data):
     return r.json["path"]
 
 
-def test_a_draft_is_read_and_starts_the_list(client, ex):
+def test_a_draft_is_read_as_written(client, ex):
     f = _upload(client, ex, "Red Cross Draft.xlsx", _book())
     r = client.post(f"/api/exercises/{ex}/refine/draft", json={"file": f, "sheets": ["Draft list"]}, headers=W)
     assert r.status_code == 200, r.json
     d = r.json["draft"]
     assert d["tabs"] == ["Draft list", "Notes"] and [x["group"] for x in d["drafts"]] == ["GENERAL", "GENERAL", "ICT"]
-    lst = client.get(f"/api/exercises/{ex}/refine/list").json
-    assert lst["version"] == 1 and [r["description"] for r in lst["rows"]] == [
+    assert [x["description"] for x in d["drafts"]] == [
         "Supply of office stationery", "Provision of Translation and Interpretation services",
         "Supply, installation and maintenance of ICT equipment (Servers, Routers)"]       # as written
+    assert client.get(f"/api/exercises/{ex}/refine").json["draft"]["file"] == f
 
 
 def test_several_tabs_are_one_draft_and_hidden_tabs_are_not_offered(client, ex):
