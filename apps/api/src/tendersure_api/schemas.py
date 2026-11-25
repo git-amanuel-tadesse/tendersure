@@ -42,6 +42,7 @@ class Draft(CoreModel):
     technical: List[str] = Field([], description="the draft's technical documents and equipment")
     individual: bool = Field(False, description="the row says Individual Consultants may apply")
     notes: List[str] = Field([], description="questions for the client found while reading the row")
+    codes: List[str] = Field([], description="the platform's codes for the category, e.g. QED G0028")
 
 
 # --- step results ---------------------------------------------------------------

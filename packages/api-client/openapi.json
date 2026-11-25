@@ -1,6 +1,236 @@
 {
   "components": {
     "schemas": {
+      "BankClient": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "code": {
+            "description": "empty: sheets whose code names no client",
+            "title": "Code",
+            "type": "string"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Country"
+          },
+          "lists": {
+            "items": {
+              "$ref": "#/components/schemas/BankList"
+            },
+            "title": "Lists",
+            "type": "array"
+          },
+          "name": {
+            "description": "the full name, from the client's record",
+            "title": "Name",
+            "type": "string"
+          },
+          "workbooks": {
+            "items": {
+              "$ref": "#/components/schemas/BankWorkbook"
+            },
+            "title": "Workbooks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "aliases",
+          "workbooks",
+          "lists"
+        ],
+        "title": "BankClient",
+        "type": "object"
+      },
+      "BankContents": {
+        "properties": {
+          "clients": {
+            "items": {
+              "$ref": "#/components/schemas/BankClient"
+            },
+            "title": "Clients",
+            "type": "array"
+          }
+        },
+        "required": [
+          "clients"
+        ],
+        "title": "BankContents",
+        "type": "object"
+      },
+      "BankList": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "string"
+          },
+          "categories": {
+            "title": "Categories",
+            "type": "integer"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "round": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Round"
+          },
+          "standing": {
+            "title": "Standing",
+            "type": "string"
+          },
+          "tabs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tabs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "tabs",
+          "standing",
+          "note",
+          "added",
+          "categories"
+        ],
+        "title": "BankList",
+        "type": "object"
+      },
+      "BankSheet": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Code"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Country"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Description"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "clean, correctable, quarantined or superseded",
+            "title": "Grade"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "from the client's approved category list",
+            "title": "Group"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "reasons",
+          "questions"
+        ],
+        "title": "BankSheet",
+        "type": "object"
+      },
       "BankStatus": {
         "properties": {
           "clients": {
@@ -26,6 +256,10 @@
             "default": null,
             "title": "Last Ingest"
           },
+          "lists": {
+            "title": "Lists",
+            "type": "integer"
+          },
           "path": {
             "title": "Path",
             "type": "string"
@@ -49,9 +283,88 @@
           "workbooks",
           "sheets",
           "questions",
+          "lists",
           "clients"
         ],
         "title": "BankStatus",
+        "type": "object"
+      },
+      "BankWorkbook": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "string"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date"
+          },
+          "hash": {
+            "title": "Hash",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "round": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Round"
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/BankSheet"
+            },
+            "title": "Sheets",
+            "type": "array"
+          },
+          "standing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "none: added before sources were kept",
+            "title": "Standing"
+          }
+        },
+        "required": [
+          "hash",
+          "name",
+          "path",
+          "added",
+          "note",
+          "sheets"
+        ],
+        "title": "BankWorkbook",
         "type": "object"
       },
       "Brief": {
@@ -115,9 +428,87 @@
         "title": "ChooseDraft",
         "type": "object"
       },
+      "ClientIn": {
+        "properties": {
+          "aliases": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Country"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "title": "ClientIn",
+        "type": "object"
+      },
+      "ClientOut": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Country"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "aliases"
+        ],
+        "title": "ClientOut",
+        "type": "object"
+      },
       "Draft": {
         "description": "A row of a client's draft category list.",
         "properties": {
+          "codes": {
+            "default": [],
+            "description": "the platform's codes for the category, e.g. QED G0028",
+            "items": {
+              "type": "string"
+            },
+            "title": "Codes",
+            "type": "array"
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -361,6 +752,12 @@
       },
       "IngestForm": {
         "properties": {
+          "date": {
+            "default": "",
+            "description": "when the work was done, as known (YYYY-MM-DD or YYYY)",
+            "title": "Date",
+            "type": "string"
+          },
           "files": {
             "description": "the workbooks; a file's name may carry its path in the folder",
             "items": {
@@ -369,10 +766,32 @@
             },
             "title": "Files",
             "type": "array"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "round": {
+            "default": "",
+            "description": "the round the work belongs to, e.g. 2026 or 2026-2029",
+            "title": "Round",
+            "type": "string"
+          },
+          "standing": {
+            "description": "approved: the team's final; generated: our output, not yet approved; past: work from before the tool",
+            "enum": [
+              "approved",
+              "generated",
+              "past"
+            ],
+            "title": "Standing",
+            "type": "string"
           }
         },
         "required": [
-          "files"
+          "files",
+          "standing"
         ],
         "title": "IngestForm",
         "type": "object"
@@ -496,6 +915,194 @@
         "title": "Jobs",
         "type": "object"
       },
+      "ListAdded": {
+        "properties": {
+          "categories": {
+            "title": "Categories",
+            "type": "integer"
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "categories",
+          "groups"
+        ],
+        "title": "ListAdded",
+        "type": "object"
+      },
+      "ListFileForm": {
+        "properties": {
+          "file": {
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "ListFileForm",
+        "type": "object"
+      },
+      "ListForm": {
+        "properties": {
+          "client": {
+            "title": "Client",
+            "type": "string"
+          },
+          "date": {
+            "default": "",
+            "title": "Date",
+            "type": "string"
+          },
+          "file": {
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "round": {
+            "default": "",
+            "title": "Round",
+            "type": "string"
+          },
+          "standing": {
+            "description": "draft: the client's draft as written; approved: the team's final list; generated: ours, not yet approved; past",
+            "enum": [
+              "draft",
+              "approved",
+              "generated",
+              "past"
+            ],
+            "title": "Standing",
+            "type": "string"
+          },
+          "tabs": {
+            "default": [],
+            "description": "read as one list; none: the first tab with a list",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tabs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "file",
+          "client",
+          "standing"
+        ],
+        "title": "ListForm",
+        "type": "object"
+      },
+      "ListItems": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Draft"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ListItems",
+        "type": "object"
+      },
+      "ListSourceIn": {
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Note"
+          },
+          "round": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Round"
+          },
+          "standing": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draft",
+                  "approved",
+                  "generated",
+                  "past"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Standing"
+          }
+        },
+        "title": "ListSourceIn",
+        "type": "object"
+      },
+      "ListTabs": {
+        "properties": {
+          "tabs": {
+            "description": "the workbook's visible tabs; none for a CSV",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tabs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tabs"
+        ],
+        "title": "ListTabs",
+        "type": "object"
+      },
       "ModelStatus": {
         "properties": {
           "model": {
@@ -593,6 +1200,65 @@
           "model"
         ],
         "title": "Settings",
+        "type": "object"
+      },
+      "SourceIn": {
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Note"
+          },
+          "round": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Round"
+          },
+          "standing": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approved",
+                  "generated",
+                  "past"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Standing"
+          }
+        },
+        "title": "SourceIn",
         "type": "object"
       },
       "StoredFile": {
@@ -734,6 +1400,96 @@
         ]
       }
     },
+    "/api/bank/clients/{code}": {
+      "put": {
+        "description": "the check flags them in another client's workbook.",
+        "operationId": "bank_client_record_bank_clients__code__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "A client's record: its full name and the other names it is written by. Model calls hide them all;",
+        "tags": [
+          "bank"
+        ]
+      }
+    },
+    "/api/bank/contents": {
+      "get": {
+        "operationId": "bank_contents_bank_contents_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankContents"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "By client: its record, its workbooks (source, each sheet's grade) and its category lists.",
+        "tags": [
+          "bank"
+        ]
+      }
+    },
     "/api/bank/ingest": {
       "post": {
         "description": "their earlier version, as a re-ingest of the folder does.",
@@ -785,6 +1541,239 @@
         ]
       }
     },
+    "/api/bank/lists": {
+      "post": {
+        "operationId": "bank_add_list_bank_lists_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "encoding": {
+                "tabs": {
+                  "explode": true,
+                  "style": "form"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/ListForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListAdded"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Store a category list as written, with its client and source. The same file and tabs again replace it.",
+        "tags": [
+          "bank"
+        ]
+      }
+    },
+    "/api/bank/lists/tabs": {
+      "post": {
+        "operationId": "bank_list_tabs_bank_lists_tabs_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ListFileForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListTabs"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "The visible tabs of a list's workbook, to choose the ones read as one list.",
+        "tags": [
+          "bank"
+        ]
+      }
+    },
+    "/api/bank/lists/{list_id}": {
+      "delete": {
+        "operationId": "bank_remove_list_bank_lists__int_list_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "list_id",
+            "required": true,
+            "schema": {
+              "title": "List Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankContents"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Take a list out of the bank (a list added by mistake). Its file is not kept anywhere else.",
+        "tags": [
+          "bank"
+        ]
+      },
+      "get": {
+        "operationId": "bank_list_items_bank_lists__int_list_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "list_id",
+            "required": true,
+            "schema": {
+              "title": "List Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListItems"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "tags": [
+          "bank"
+        ]
+      },
+      "patch": {
+        "operationId": "bank_list_source_bank_lists__int_list_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "list_id",
+            "required": true,
+            "schema": {
+              "title": "List Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListSourceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankContents"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "tags": [
+          "bank"
+        ]
+      }
+    },
     "/api/bank/reports/{name}": {
       "get": {
         "operationId": "bank_report_bank_reports__name__get",
@@ -815,6 +1804,61 @@
           }
         },
         "summary": "validation_report.xlsx or bank.xlsx, as the last ingest wrote them.",
+        "tags": [
+          "bank"
+        ]
+      }
+    },
+    "/api/bank/workbooks/{file_hash}": {
+      "patch": {
+        "operationId": "bank_workbook_source_bank_workbooks__file_hash__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_hash",
+            "required": true,
+            "schema": {
+              "title": "File Hash",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankContents"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Correct a workbook's source. A new standing grades every sheet again.",
         "tags": [
           "bank"
         ]

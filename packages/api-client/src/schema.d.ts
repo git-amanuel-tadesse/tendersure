@@ -20,6 +20,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bank/clients/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * A client's record: its full name and the other names it is written by. Model calls hide them all;
+         * @description the check flags them in another client's workbook.
+         */
+        put: operations["bank_client_record_bank_clients__code__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/contents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** By client: its record, its workbooks (source, each sheet's grade) and its category lists. */
+        get: operations["bank_contents_bank_contents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bank/ingest": {
         parameters: {
             query?: never;
@@ -40,6 +77,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bank/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Store a category list as written, with its client and source. The same file and tabs again replace it. */
+        post: operations["bank_add_list_bank_lists_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/lists/tabs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The visible tabs of a list's workbook, to choose the ones read as one list. */
+        post: operations["bank_list_tabs_bank_lists_tabs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/lists/{list_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bank_list_items_bank_lists__int_list_id__get"];
+        put?: never;
+        post?: never;
+        /** Take a list out of the bank (a list added by mistake). Its file is not kept anywhere else. */
+        delete: operations["bank_remove_list_bank_lists__int_list_id__delete"];
+        options?: never;
+        head?: never;
+        patch: operations["bank_list_source_bank_lists__int_list_id__patch"];
+        trace?: never;
+    };
     "/api/bank/reports/{name}": {
         parameters: {
             query?: never;
@@ -55,6 +143,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/bank/workbooks/{file_hash}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Correct a workbook's source. A new standing grades every sheet again. */
+        patch: operations["bank_workbook_source_bank_workbooks__file_hash__patch"];
         trace?: never;
     };
     "/api/exercises": {
@@ -261,6 +366,98 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BankClient */
+        BankClient: {
+            /** Aliases */
+            aliases: string[];
+            /**
+             * Code
+             * @description empty: sheets whose code names no client
+             */
+            code: string;
+            /**
+             * Country
+             * @default null
+             */
+            country?: string | null;
+            /** Lists */
+            lists: components["schemas"]["BankList"][];
+            /**
+             * Name
+             * @description the full name, from the client's record
+             */
+            name: string;
+            /** Workbooks */
+            workbooks: components["schemas"]["BankWorkbook"][];
+        };
+        /** BankContents */
+        BankContents: {
+            /** Clients */
+            clients: components["schemas"]["BankClient"][];
+        };
+        /** BankList */
+        BankList: {
+            /** Added */
+            added: string;
+            /** Categories */
+            categories: number;
+            /**
+             * Date
+             * @default null
+             */
+            date?: string | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string;
+            /**
+             * Round
+             * @default null
+             */
+            round?: string | null;
+            /** Standing */
+            standing: string;
+            /** Tabs */
+            tabs: string[];
+        };
+        /** BankSheet */
+        BankSheet: {
+            /**
+             * Code
+             * @default null
+             */
+            code?: string | null;
+            /**
+             * Country
+             * @default null
+             */
+            country?: string | null;
+            /**
+             * Description
+             * @default null
+             */
+            description?: string | null;
+            /**
+             * Grade
+             * @description clean, correctable, quarantined or superseded
+             * @default null
+             */
+            grade?: string | null;
+            /**
+             * Group
+             * @description from the client's approved category list
+             * @default null
+             */
+            group?: string | null;
+            /** Name */
+            name: string;
+            /** Questions */
+            questions: number;
+            /** Reasons */
+            reasons: string[];
+        };
         /** BankStatus */
         BankStatus: {
             /** Clients */
@@ -272,6 +469,8 @@ export interface components {
              * @default null
              */
             last_ingest?: string | null;
+            /** Lists */
+            lists: number;
             /** Path */
             path: string;
             /** Questions */
@@ -280,6 +479,37 @@ export interface components {
             sheets: number;
             /** Workbooks */
             workbooks: number;
+        };
+        /** BankWorkbook */
+        BankWorkbook: {
+            /** Added */
+            added: string;
+            /**
+             * Date
+             * @default null
+             */
+            date?: string | null;
+            /** Hash */
+            hash: string;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string;
+            /** Path */
+            path: string;
+            /**
+             * Round
+             * @default null
+             */
+            round?: string | null;
+            /** Sheets */
+            sheets: components["schemas"]["BankSheet"][];
+            /**
+             * Standing
+             * @description none: added before sources were kept
+             * @default null
+             */
+            standing?: string | null;
         };
         /**
          * Brief
@@ -318,11 +548,49 @@ export interface components {
              */
             sheets?: string[];
         };
+        /** ClientIn */
+        ClientIn: {
+            /**
+             * Aliases
+             * @default []
+             */
+            aliases?: string[];
+            /**
+             * Country
+             * @default null
+             */
+            country?: string | null;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+        };
+        /** ClientOut */
+        ClientOut: {
+            /** Aliases */
+            aliases: string[];
+            /** Code */
+            code: string;
+            /**
+             * Country
+             * @default null
+             */
+            country?: string | null;
+            /** Name */
+            name: string;
+        };
         /**
          * Draft
          * @description A row of a client's draft category list.
          */
         Draft: {
+            /**
+             * Codes
+             * @description the platform's codes for the category, e.g. QED G0028
+             * @default []
+             */
+            codes?: string[];
             /** Description */
             description: string;
             /**
@@ -457,10 +725,33 @@ export interface components {
         /** IngestForm */
         IngestForm: {
             /**
+             * Date
+             * @description when the work was done, as known (YYYY-MM-DD or YYYY)
+             * @default
+             */
+            date?: string;
+            /**
              * Files
              * @description the workbooks; a file's name may carry its path in the folder
              */
             files: string[];
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Round
+             * @description the round the work belongs to, e.g. 2026 or 2026-2029
+             * @default
+             */
+            round?: string;
+            /**
+             * Standing
+             * @description approved: the team's final; generated: our output, not yet approved; past: work from before the tool
+             * @enum {string}
+             */
+            standing: "approved" | "generated" | "past";
         };
         /** Job */
         Job: {
@@ -517,6 +808,96 @@ export interface components {
             /** Jobs */
             jobs: components["schemas"]["Job"][];
         };
+        /** ListAdded */
+        ListAdded: {
+            /** Categories */
+            categories: number;
+            /** Groups */
+            groups: string[];
+            /** Id */
+            id: number;
+        };
+        /** ListFileForm */
+        ListFileForm: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
+        /** ListForm */
+        ListForm: {
+            /** Client */
+            client: string;
+            /**
+             * Date
+             * @default
+             */
+            date?: string;
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Round
+             * @default
+             */
+            round?: string;
+            /**
+             * Standing
+             * @description draft: the client's draft as written; approved: the team's final list; generated: ours, not yet approved; past
+             * @enum {string}
+             */
+            standing: "draft" | "approved" | "generated" | "past";
+            /**
+             * Tabs
+             * @description read as one list; none: the first tab with a list
+             * @default []
+             */
+            tabs?: string[];
+        };
+        /** ListItems */
+        ListItems: {
+            /** Items */
+            items: components["schemas"]["Draft"][];
+        };
+        /** ListSourceIn */
+        ListSourceIn: {
+            /**
+             * Date
+             * @default null
+             */
+            date?: string | null;
+            /**
+             * Note
+             * @default null
+             */
+            note?: string | null;
+            /**
+             * Round
+             * @default null
+             */
+            round?: string | null;
+            /**
+             * Standing
+             * @default null
+             */
+            standing?: ("draft" | "approved" | "generated" | "past") | null;
+        };
+        /** ListTabs */
+        ListTabs: {
+            /**
+             * Tabs
+             * @description the workbook's visible tabs; none for a CSV
+             */
+            tabs: string[];
+        };
         /** ModelStatus */
         ModelStatus: {
             /** Model */
@@ -566,6 +947,29 @@ export interface components {
             model: components["schemas"]["ModelStatus"];
             /** Version */
             version: string;
+        };
+        /** SourceIn */
+        SourceIn: {
+            /**
+             * Date
+             * @default null
+             */
+            date?: string | null;
+            /**
+             * Note
+             * @default null
+             */
+            note?: string | null;
+            /**
+             * Round
+             * @default null
+             */
+            round?: string | null;
+            /**
+             * Standing
+             * @default null
+             */
+            standing?: ("approved" | "generated" | "past") | null;
         };
         /** StoredFile */
         StoredFile: {
@@ -662,6 +1066,70 @@ export interface operations {
             };
         };
     };
+    bank_client_record_bank_clients__code__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    bank_contents_bank_contents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankContents"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
     bank_ingest_bank_ingest_post: {
         parameters: {
             query?: never;
@@ -695,6 +1163,169 @@ export interface operations {
             };
         };
     };
+    bank_add_list_bank_lists_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ListForm"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListAdded"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    bank_list_tabs_bank_lists_tabs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ListFileForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListTabs"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    bank_list_items_bank_lists__int_list_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListItems"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    bank_remove_list_bank_lists__int_list_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankContents"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    bank_list_source_bank_lists__int_list_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListSourceIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankContents"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
     bank_report_bank_reports__name__get: {
         parameters: {
             query?: never;
@@ -706,6 +1337,41 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    bank_workbook_source_bank_workbooks__file_hash__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_hash: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankContents"];
+                };
+            };
             /** @description Unprocessable Content */
             422: {
                 headers: {

@@ -212,6 +212,8 @@ class Writer:
                     "options": q.options, "option_scores": q.option_scores,
                     "gate_question": True if q.gate_question else None,
                     "applies_to": q.applies_to,
+                    "evaluation": _num(q.evaluation), "eval_options": q.eval_options,
+                    "eval_option_scores": q.eval_option_scores, "verify_against": q.verify_against,
                 }
                 values = {COL[f]: v for f, v in fields.items()}
                 for col in range(FIRST_COL, last_col + 1):

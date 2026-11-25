@@ -64,7 +64,8 @@ def _same(a: str, b: str) -> bool:
 
 def _invalid(e):
     """A request that does not match its schema: the same JSON shape as every other error."""
-    r = jsonify(error="Invalid request", detail=e.errors(include_url=False, include_context=False))
+    # the input is left out: it may be an uploaded file, and echoing it back says nothing new
+    r = jsonify(error="Invalid request", detail=e.errors(include_url=False, include_context=False, include_input=False))
     r.status_code = 422
     return r                             # flask-openapi3 aborts with this response as it is
 

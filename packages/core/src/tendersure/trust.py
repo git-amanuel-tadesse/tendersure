@@ -50,6 +50,9 @@ def year_of(sheet: Sheet) -> Optional[int]:
     return int(m.group(1)) if m else None
 
 
+_STANDING_RANK = {"approved": 2, "past": 1, "generated": 0}
+
+
 def grade(sheets: List[Sheet]) -> Dict[str, Grade]:
     out: Dict[str, Grade] = {}
     for s in sheets:
@@ -61,8 +64,9 @@ def grade(sheets: List[Sheet]) -> Dict[str, Grade]:
             out[s.name] = Grade(CORRECTABLE, [r for r in rules if r in CORRECTED or r == "OPT-MAX-MARKS"])
         else:
             out[s.name] = Grade(CLEAN)
-    # Of two near-identical sheets, keep the one with a known client, then the
-    # newer, then the one with fewer problems; the other is superseded.
+    # Of two near-identical sheets, keep the team's approved one over past work over our generated
+    # output, then the one with a known client, then the newer, then the one with fewer problems;
+    # the other is superseded.
     by_name = {s.name: s for s in sheets}
     for f in check_corpus(sheets):
         a = by_name[f.sheet]
@@ -70,7 +74,8 @@ def grade(sheets: List[Sheet]) -> Dict[str, Grade]:
         b = by_name.get(other)
         if b is None:
             continue
-        rank = lambda s: (s.client is not None, year_of(s) or 0, -len(validate_sheet(s)))
+        rank = lambda s: (_STANDING_RANK.get(s.standing, 1), s.client is not None, year_of(s) or 0,
+                          -len(validate_sheet(s)))
         loser = a if rank(a) < rank(b) else b
         winner = b if loser is a else a
         out[loser.name] = Grade(SUPERSEDED, [f"earlier copy of {winner.name}"])

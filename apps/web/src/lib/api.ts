@@ -17,6 +17,8 @@ export type CheckOut = { errors: number; warnings: number; report: string; error
 export const keys = {
   settings: ["settings"] as const,
   bank: ["bank"] as const,
+  bankContents: ["bank", "contents"] as const,
+  bankList: (id: number) => ["bank", "list", id] as const,
   exercises: ["exercises"] as const,
   exercise: (id: string) => ["exercise", id] as const,
   brief: (id: string) => ["brief", id] as const,
@@ -72,14 +74,69 @@ export function useUpload(exerciseId: string) {
   });
 }
 
-/** Workbooks for the bank; each file's name carries its path inside a picked folder. */
+export type Standing = "approved" | "generated" | "past";
+export type ListStanding = Standing | "draft";
+/** Where work comes from (spec 22 A2): its standing, round, date and a note. */
+export type SourceFields = { standing: Standing; round: string; date: string; note: string };
+
+/** Workbooks for the bank, with their source; each file's name carries its path inside a picked folder. */
 export const useIngest = () =>
   useMutation({
-    mutationFn: (files: File[]) =>
+    mutationFn: ({ files, ...source }: { files: File[] } & SourceFields) =>
       unwrap(api.POST("/api/bank/ingest", {
-        body: formData({ files }, { files: files.map((f) => f.webkitRelativePath || f.name) }) as never,
+        body: formData({ files, ...source }, { files: files.map((f) => f.webkitRelativePath || f.name) }) as never,
         ...multipart,
       })),
+  });
+
+/** What the bank holds, by client: records, workbooks (source, sheets with grades) and category lists. */
+export const useBankContents = () =>
+  useQuery({ queryKey: keys.bankContents, queryFn: () => unwrap(api.GET("/api/bank/contents")) });
+
+/** The bank's records: sources, clients and category lists. Each answer is the bank's new contents. */
+export function useBankActions() {
+  const qc = useQueryClient();
+  const settled = (data?: Schemas["BankContents"]) => {
+    if (data) qc.setQueryData(keys.bankContents, data);
+    qc.invalidateQueries({ queryKey: keys.bank });
+  };
+  return {
+    setSource: useMutation({
+      mutationFn: ({ hash, ...body }: { hash: string } & Inputs["SourceIn"]) =>
+        unwrap(api.PATCH("/api/bank/workbooks/{file_hash}", { params: { path: { file_hash: hash } }, body })),
+      onSuccess: settled,
+    }),
+    setClient: useMutation({
+      mutationFn: ({ code, ...body }: { code: string } & Inputs["ClientIn"]) =>
+        unwrap(api.PUT("/api/bank/clients/{code}", { params: { path: { code } }, body })),
+      onSuccess: () => settled(),
+    }),
+    listTabs: useMutation({
+      mutationFn: (file: File) =>
+        unwrap(api.POST("/api/bank/lists/tabs", { body: formData({ file }) as never, ...multipart })),
+    }),
+    addList: useMutation({
+      mutationFn: ({ file, tabs, ...fields }: { file: File; tabs: string[]; client: string; standing: ListStanding;
+                                                round: string; date: string; note: string }) =>
+        unwrap(api.POST("/api/bank/lists", { body: formData({ file, tabs, ...fields }) as never, ...multipart })),
+      onSuccess: () => settled(),
+    }),
+    setListSource: useMutation({
+      mutationFn: ({ id, ...body }: { id: number } & Inputs["ListSourceIn"]) =>
+        unwrap(api.PATCH("/api/bank/lists/{list_id}", { params: { path: { list_id: id } }, body })),
+      onSuccess: settled,
+    }),
+    removeList: useMutation({
+      mutationFn: (id: number) => unwrap(api.DELETE("/api/bank/lists/{list_id}", { params: { path: { list_id: id } } })),
+      onSuccess: settled,
+    }),
+  };
+}
+
+export const useListItems = (id: number | null) =>
+  useQuery({
+    queryKey: keys.bankList(id ?? 0), enabled: id !== null,
+    queryFn: () => unwrap(api.GET("/api/bank/lists/{list_id}", { params: { path: { list_id: id! } } })),
   });
 
 // --- jobs ---------------------------------------------------------------------------------

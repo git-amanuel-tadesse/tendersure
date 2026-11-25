@@ -19,6 +19,6 @@ def test_the_api_lists_exactly_the_core_fields():
 
 
 def test_an_ingest_result_maps(corpus, tmp_path):
-    r = flows.ingest(str(corpus), str(tmp_path / "bank.sqlite"), str(tmp_path / "reports"))
+    r = flows.ingest(str(corpus), str(tmp_path / "bank.sqlite"), str(tmp_path / "reports"), flows.Source("past"))
     out = S.IngestResult.model_validate_json(S.IngestResult.of(r).model_dump_json())
     assert out.sheets == r.sheets and out.added == r.added

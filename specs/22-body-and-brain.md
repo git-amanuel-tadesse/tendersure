@@ -226,7 +226,7 @@ sets. All 5 contracts are kept.
 All pass, as before the split. `make` itself cannot run on this machine until
 the Xcode licence is accepted, so its steps were run one by one.
 
-**Not done in A, moved to A2.** The body still holds client data in code:
+**Not done in A, moved to A2 (done there, see below).** The body still holds client data in code:
 - `schema.CLIENT_TOKENS` and `CLIENT_NAMES`;
 - `privacy.CLIENT_ALIASES`;
 - `check.check_kenya_columns`.
@@ -315,6 +315,88 @@ history, not behaviour.
 - The client names still in the body's code move to the bank in A2.
 - The 22 `EGM.md` contracts describe the code before B. They are not
   committed and need a fresh bootstrap.
+
+## As built: step A2, the bank (2026-11-25)
+
+**What the bank holds now** (`tendersure bank show`; a copy of the bank from before this step is in
+`data/backup-2026-11-25/`):
+
+| Client | Workbooks | Category lists |
+|---|---|---|
+| ERCS | final criteria, 58 sheets (approved, 2026-2029); the older 12 sheets (past, superseded by the final) | the invitation's list, 58 (approved) |
+| PSI | run 26, 77 sheets (generated); the team's final, 77 sheets (approved) | the team's final list with QED codes, 77 (approved) |
+| AMREF | none yet | the published advert's list, 58 (approved, 2027-2028); Amref's draft as sent, both tabs, 94 (draft); the team's proposal, 62 (past: Amref published a different list) |
+| ILRI, NRC, SNV | 47, 51 and 6 sheets, restored from the 2026-10-30 backup (past) | none |
+
+In all: 7 workbooks, 328 sheets, 28,567 questions, 5 lists.
+
+**Built.**
+- **A source on every workbook and list:**
+  - its standing: approved, generated, past, or draft for a list;
+  - its round, its date and a note.
+
+  Every sheet records:
+  - its country, from its code;
+  - its group, from the client's list of the same round. Category numbers
+    change between rounds, so a list of another round gives no group;
+  - its grade, kept in the bank.
+
+  Workbooks are added with a standing (required). A workbook's or list's
+  source can be corrected. A new standing grades every sheet again: of two
+  near-identical sheets, approved is kept over past, and past over
+  generated.
+- **History restored.** `ingest` takes another bank file, such as a backup,
+  and brings its workbooks back from the bytes it stored.
+- **Category lists stored as written**, from one tab or several read as one.
+  Groups, sub-categories and a codes column (QED) are kept. A previous list's
+  supplier tabs are never read.
+- **Client records** hold each client's code, full name, other names and
+  country. `schema.CLIENT_TOKENS`, `CLIENT_NAMES` and
+  `privacy.CLIENT_ALIASES` are gone. Privacy, the check's "another client's
+  name" rule and the question keys all read the records and every client
+  code in the bank. "Amref Health Africa" is now sent as `[CLIENT]`.
+- **The four Kenya-template columns are read and written as the team fills
+  them.** These are Evaluation, Eval Options, Eval Options Scores and Verify
+  Against. PSI's team checks "Years in business" against the Trade Licence
+  (Verify Against = TL). The check's Kenya-column rule is deleted: a client
+  rule in the body, which the team's own work contradicted. `bank reread`
+  read every stored workbook again to pick the columns up.
+- **Where it is used:**
+  - **The Bank page:** add workbooks with their source, add a list (pick its
+    tabs), and by client: the record (names), each workbook (source, grades,
+    sheets with group and grade), and each list (source, categories).
+  - **The CLI:** `ingest --standing …`, and `bank show | source | client |
+    list | reread`.
+  - **The API:** `/api/bank/contents`, `/api/bank/workbooks/<hash>`,
+    `/api/bank/clients/<code>` and `/api/bank/lists[...]`.
+- **Notices printed as panels side by side** (Amref's 2027-2028 advert: "# CATEGORY TITLE" twice in
+  the header, no row borders, sub-categories as "-" lines) are read by the layout engine too: 58 of 58
+  categories, groups and sub-categories. The footnote under the table ends it. The bordered table (ERCS)
+  reads exactly as before.
+- **Fixed on the way:**
+  - a request that did not match its schema answered 500 when it carried a
+    file (the error tried to echo the file back);
+  - the README still named the deleted `privacy-check` command.
+
+**Tests.** 178 Python tests pass (11 new) and the 5 import contracts are
+kept. The contract is up to date (21 paths), and the web typecheck and build
+pass. The page was not opened in a browser: the browser tool was not
+connected.
+
+**Open, for the team:**
+- PSI has no full name in its record: none of its files names it. Add it on
+  the Bank page.
+- TASL and SCHINDLER were in the old code's list. They have records with no
+  sheets, so they stay hidden.
+- Do we have PSI's draft list as PSI sent it? `PSI Categories Draft.xlsx`
+  carries the tab "Change after proposition" and differs from the final list
+  in 47 rows, so it was not stored as PSI's draft.
+- **The team's final, PSI-ET-2026-033:** rows 1 and 2 are empty. The sheet
+  has no code, shows under "no client" and is quarantined.
+- **The team's final, 30 sheets:** "declared in default" is worth 3 marks
+  but its best option scores 2.
+- Run 26 and the team's final are not near-identical, so both are graded
+  clean. The matcher (part D) prefers approved by standing.
 
 ## Open questions
 

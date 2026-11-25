@@ -8,9 +8,15 @@ retrieval signal than text similarity, so it is captured here.
 Notices get revised - deadlines move, descriptions grow - so every extracted
 table carries a version label, and `diff` reports what changed between two.
 
-Layout assumptions, taken from the ERCS 2026-2029 notice: a three-column table
-(#, CATEGORY DESCRIPTION, SUB-CATEGORY) whose rows are separated by thin
-border rectangles in the '#' column. Group headings are rows with no number.
+Two layouts are read:
+- a bordered table (the ERCS 2026-2029 notice): three columns (#, CATEGORY
+  DESCRIPTION, SUB-CATEGORY) whose rows are separated by thin border
+  rectangles in the '#' column; group headings are rows with no number;
+- a table printed as panels side by side (the Amref 2027-2028 advert): the
+  header repeats "# CATEGORY TITLE" once per panel, each panel is read top to
+  bottom, left panel first; a line starting with a number in the '#' column
+  starts a category, a line starting with "-" is a sub-category, a line in
+  capitals is a group heading, and any other line continues the line above.
 """
 
 import csv
@@ -156,6 +162,85 @@ def _clean_desc(text: str) -> str:
     return re.sub(r"\s+([),.])", r"\1", text)
 
 
+# --- a table printed as panels side by side ------------------------------------------------------------
+
+_BULLET_LINE = re.compile(r"^[-‐–•·▪●]\s*")
+_END = re.compile(r"^(N\.?\s?B\.?|NB:|Note:)", re.I)
+
+
+def _panels(words) -> List[list]:
+    """The words of each panel, when the header row repeats '#' (two or more on one line); else []."""
+    hashes = sorted((w for w in words if w["text"] == "#"), key=lambda w: w["top"])
+    if not hashes:
+        return []
+    top = hashes[0]["top"]
+    row = sorted((w for w in hashes if abs(w["top"] - top) < 3), key=lambda w: w["x0"])
+    if len(row) < 2:
+        return []
+    edges = [w["x0"] - 8 for w in row] + [float("inf")]
+    # a footnote under the table ("N.B.") runs across every panel: the table ends where it starts
+    end = min((w["top"] for w in words if w["top"] > top + 3 and _END.match(w["text"])), default=float("inf"))
+    below = [w for w in words if top + 3 < w["top"] < end - 1]
+    return [[dict(w, hash_x1=row[i]["x1"]) for w in below if edges[i] <= w["x0"] < edges[i + 1]]
+            for i in range(len(row))]
+
+
+def _panel_lines(words):
+    """A panel's lines in reading order: (first word, text)."""
+    rows: Dict[int, list] = {}
+    for w in words:
+        rows.setdefault(round(w["top"]), []).append(w)
+    keys = _merge_close(rows.keys(), 2)
+    merged: Dict[int, list] = {k: [] for k in keys}
+    for k, ws in rows.items():
+        merged[min(keys, key=lambda x: abs(x - k))].extend(ws)
+    out = []
+    for y in sorted(merged):
+        ws = sorted(merged[y], key=lambda w: w["x0"])
+        out.append((ws[0], " ".join(w["text"] for w in ws)))
+    return out
+
+
+def _is_heading(text: str) -> bool:
+    letters = [c for c in text if c.isalpha()]
+    return len(letters) >= 3 and all(c.isupper() for c in letters)
+
+
+def parse_panel(lines, group: Optional[str], client=None, version=None) -> tuple:
+    """One panel's lines -> (categories, the group in force at its end). `lines` are (first word, text);
+    the first word carries x0 and the panel's '#' column (hash_x1)."""
+    cats: List[Category] = []
+    last = None                                   # "desc" or "sub": what a continuation line extends
+    for first, text in lines:
+        text = " ".join(text.split())
+        if _END.match(text):
+            break
+        number = first["text"].isdigit() and first["x0"] < first["hash_x1"] + 6
+        if number:
+            cats.append(Category(number=int(first["text"]), description=_clean_desc(text[len(first["text"]):]),
+                                 group=group, client=client, version=version))
+            last = "desc"
+        elif _BULLET_LINE.match(text) and cats:
+            cats[-1].sub_categories.append(_clean_desc(_BULLET_LINE.sub("", text)))
+            last = "sub"
+        elif _is_heading(text):
+            group, last = _clean_desc(text), None
+        elif cats and last == "sub":
+            cats[-1].sub_categories[-1] = _clean_desc(f"{cats[-1].sub_categories[-1]} {text}")
+        elif cats and last == "desc":
+            cats[-1].description = _clean_desc(f"{cats[-1].description} {text}")
+    return cats, group
+
+
+def _panel_categories(panels, client=None, version=None) -> List[Category]:
+    cats: List[Category] = []
+    group = None
+    for words in panels:
+        found, group = parse_panel(_panel_lines(words), group, client, version)
+        cats += found
+    return cats
+
+
 def extract_categories(pdf_path: str, client: Optional[str] = None,
                        version: Optional[str] = None) -> List[Category]:
     cats: List[Category] = []
@@ -164,6 +249,11 @@ def extract_categories(pdf_path: str, client: Optional[str] = None,
     with pdfplumber.open(pdf_path) as pdf:
         for page in pdf.pages:
             words = page.extract_words()
+            panels = _panels(words)
+            if panels:                            # the table printed as panels side by side
+                cats += _panel_categories(panels, client, version)
+                group = cats[-1].group if cats else group
+                continue
             bounds, geom = _column_bounds(page, words, geom)
             if not bounds or len(bounds[0]) < 2:
                 continue

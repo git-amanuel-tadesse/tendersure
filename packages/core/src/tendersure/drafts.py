@@ -39,6 +39,7 @@ class Draft:
     technical: List[str] = field(default_factory=list)    # e.g. "MAF/DAF", "(Mixer, Pick up, Dump Truck)"
     individual: bool = False        # the row says Individual Consultants may apply
     notes: List[str] = field(default_factory=list)        # questions for the client found while reading
+    codes: List[str] = field(default_factory=list)        # the platform's codes for it, e.g. QED "G0028"
 
 
 def _number(text) -> Optional[str]:
@@ -73,7 +74,8 @@ def _header(ws) -> Tuple[int, int, int]:
 _EXTRA_HEADS = {"sub_categories": re.compile(r"^sub[\s-]*categor", re.I),
                 "licence": re.compile(r"contractor\s*level|licen[cs]e|grade|registration", re.I),
                 "hr": re.compile(r"^(hr\b|human\s*resource|key\s*staff|personnel)", re.I),
-                "technical": re.compile(r"technical|equipment", re.I)}
+                "technical": re.compile(r"technical|equipment", re.I),
+                "codes": re.compile(r"\bcodes?\b", re.I)}
 
 
 _INDIVIDUAL = re.compile(r"individual\s+consultant", re.I)
@@ -138,8 +140,9 @@ def _add_extras(d: Draft, cells: Dict[str, str], row_text: str):
         d.sub_categories.append(sub)
     for name in ("licence", "hr", "technical"):
         getattr(d, name).extend(split_items(cells.get(name)))
+    d.codes.extend(c for c in re.split(r"[\s,;/]+", cells.get("codes", "")) if c)
     d.individual = d.individual or bool(_INDIVIDUAL.search(row_text))
-    for name in ("sub_categories", "licence", "hr", "technical", "notes"):
+    for name in ("sub_categories", "licence", "hr", "technical", "notes", "codes"):
         setattr(d, name, list(dict.fromkeys(getattr(d, name))))
 
 

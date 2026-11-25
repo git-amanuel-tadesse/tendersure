@@ -115,7 +115,7 @@ def test_a_real_step_reports_through_its_job(runner, tmp_path):
     (tmp_path / "corpus").mkdir()
     corpus = write_corpus(tmp_path / "corpus")
     job = runner.submit("ingest", "Add the corpus", lambda: {"sheets": flows.ingest(
-        str(corpus), str(tmp_path / "bank.sqlite"), str(tmp_path / "reports")).sheets})
+        str(corpus), str(tmp_path / "bank.sqlite"), str(tmp_path / "reports"), flows.Source("past")).sheets})
     done = runner.wait(job.id)
     assert done.status == DONE and done.result["sheets"] > 0
     assert any("validation_report.xlsx" in x for x in done.lines)

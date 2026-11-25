@@ -52,8 +52,10 @@ use `tendersure-api --port <n>`.
 An exercise is one client's round. Today it holds the client's files, reads
 their draft category list exactly as written (one tab, or several tabs as one
 draft), and checks uploaded workbooks: the report lands in the exercise's
-`checks/` folder and the workbook is never changed. The **Bank** page adds past
-workbooks to the bank. Everything stays on this machine, in `workspaces/`
+`checks/` folder and the workbook is never changed. The **Bank** page shows all
+past work by client, each workbook and category list with its source and each
+sheet with its grade. It adds workbooks and lists, and keeps each client's
+names (spec 22 A2). Everything stays on this machine, in `workspaces/`
 (git-ignored).
 
 After changing the API, regenerate its contract and the web app's types:
@@ -84,7 +86,7 @@ exercises and cached model answers live on its persistent disk at
 Deploys are manual (**Manual Deploy**). A deploy restarts the one instance,
 which cuts off any running job, so deploy when no job is running. The CLI
 runs in the service's **Shell** against the same home, for example
-`tendersure privacy-check`. Render snapshots the disk daily and keeps 7 days.
+`tendersure bank show`. Render snapshots the disk daily and keeps 7 days.
 
 To try the image locally:
 
@@ -98,16 +100,18 @@ Client workbooks are confidential: keep them out of the repo (`sample file/`
 is git-ignored) and point the commands at their folder. For years of history,
 any folder works, with subfolders (e.g. one per year).
 
-    # 1. Put the history in the bank (data/bank.sqlite) and write the reports.
+    # 1. Put the history in the bank (data/bank.sqlite), with its standing, and write the reports.
     #    Run it again whenever workbooks are added: only new or changed files are read.
-    tendersure ingest "sample file" --out reports
+    #    --standing: approved (the team's final) | generated (our output) | past (before the tool)
+    tendersure ingest "sample file" --standing past --round 2026 --out reports
+    #    a backup bank file brings its workbooks back:  tendersure ingest data/backup-*/bank.sqlite --standing past
     #    -> reports/validation_report.xlsx   findings by rule, by sheet
     #    -> reports/bank.xlsx                answer-type reference, bank, conflicts
 
     # 2. The category table from a client's notice
     tendersure categories "sample file/<notice>.pdf" --client ERCS --version 2026-09-ext \
         --out data/ercs_categories.csv [--diff data/ercs_categories_old.csv] [--engine layout|llm|both]
-    #    layout: table geometry, no network
+    #    layout: table geometry, no network (a bordered table, or panels side by side)
     #    llm:    a model reads the PDF; every word is checked against the PDF text
     #    both:   run both, reconcile per category, report disagreements
 
@@ -124,20 +128,17 @@ any folder works, with subfolders (e.g. one per year).
 **Nothing identifying leaves the machine.** Every model request is anonymised
 inside the model client (`privacy.py`), so no step can skip it:
 
-- client names and aliases become `[CLIENT]` (the client being worked on) and
-  `[CLIENT-B]`, `[CLIENT-C]`… for the others; every client found in the corpus
-  is registered automatically
+- client names become `[CLIENT]` (the client being worked on) and
+  `[CLIENT-B]`, `[CLIENT-C]`… for the others: every client code in the bank,
+  and every full or other name in the clients' records (Bank page, or
+  `tendersure bank client`). A client with no record is hidden by its code
+  only, and the Bank page says so
 - sheet codes become `[REF-n]`; emails, URLs and phone numbers are replaced
 - notices: only the category table is sent, never the narrative (which
   identifies an organisation even without its name) and never the raw PDF
 - extra names to hide go one per line in `data/privacy_terms.txt`
 - if anything identifying survives, the request is **refused**, not sent
 - the exact text sent is logged in `.cache/llm_outbox/` for audit
-
-See what would be sent, without sending anything:
-
-    tendersure privacy-check --categories data/ercs_categories.csv \
-        --client ERCS --prefix ERCS-ET-2026- --notice "sample file/<notice>.pdf"
 
 Anonymisation hides *who*; the question wording itself is still the clients'
 work. So providers are restricted to ones that do not train on it:
@@ -169,12 +170,35 @@ it is copied. So ingest needs no human review, however much history goes in:
 
 ## The bank
 
-`data/bank.sqlite` is the historical record: every past criteria sheet, its
-questions, grades, and the workbook it came from (for the client's styling).
-`ingest` adds to it; everything else reads from it, never from the original
-folder, so the history can be archived once ingested. It holds client data
-and is git-ignored. A folder can still be passed instead of the bank for a
-one-off look (`generate "some folder" ...`).
+`data/bank.sqlite` holds all past work, with sources (spec 22 A2):
+
+- **criteria workbooks**: every sheet and question as written, and the
+  workbook's bytes (for the client's styling);
+- **category lists**: a client's draft as written, the team's approved
+  list, with groups and QED codes;
+- **client records**: each client's code, full name and other names.
+  Model calls hide every one of them, and the check flags them in another
+  client's workbook. No client is named in the code.
+
+Each workbook and list has a **standing**:
+- approved: the team's final;
+- generated: our output, not yet approved;
+- past: work from before the tool;
+- draft: for a list, the client's draft.
+
+It also has a round, a date and a note. Each sheet has its country (from
+its code), its group (from the client's approved list of the same round)
+and its grade. Of two near-identical sheets, the approved one is kept.
+
+`ingest` adds workbooks. Everything else reads from the bank, never from the
+original folder, so the history can be archived once it is ingested. The
+bank holds client data and is git-ignored.
+
+    tendersure bank show                                   # by client: workbooks, standings, grades, lists
+    tendersure bank source <hash|file name> --standing approved --round 2026 --note "..."
+    tendersure bank client ERCS --name "<full name>" --alias "<other name>" --country ET
+    tendersure bank list "<list>.xlsx" --client PSI --tab "<tab>" --standing approved --round 2026
+    tendersure bank reread                                 # read every stored workbook again
 
 ## Layout
 
@@ -186,7 +210,7 @@ one-off look (`generate "some folder" ...`).
     apps/web/        the web app (React, TanStack)
     data/            the bank and learned files (client data, git-ignored)
 
-    packages/core/src/tendersure/flows/   the steps the apps call: ingest, categories, drafts, check;
+    packages/core/src/tendersure/flows/   the steps the apps call: ingest, bank, categories, drafts, check;
                      common.py: where the sheets come from, which model runs (Model). Never prints or exits.
     packages/core/src/tendersure/brain/   the new brain (spec 22 D): empty until built; the body never uses it
 
@@ -194,7 +218,8 @@ one-off look (`generate "some folder" ...`).
       paths.py       where .env and data/ live ($TENDERSURE_HOME, else the repo root)
       schema.py      column map, answer-type codes, section keys, constants
       parser.py      workbook -> structured Row objects (deterministic)
-      store.py       the SQLite bank;  bank.py  question bank and conflicts;  trust.py  sheet grades, rulings
+      store.py       the SQLite bank: workbooks, lists, client records, sources;  bank.py  question bank and
+                     conflicts;  trust.py  sheet grades, rulings
       validate.py    the platform's rules and the template rules (check + fix)
       check.py       check a workbook (read only)
       categories.py  notice PDF -> category table by layout;  category_llm.py  the same by a model, verified

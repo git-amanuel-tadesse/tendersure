@@ -22,13 +22,12 @@ import openpyxl
 
 from .categories import Category
 from .parser import Row, Sheet, header_columns, normalise, parse_sheet, section_key
-from .privacy import CLIENT_ALIASES
+from .privacy import client_aliases
 from .schema import LAYOUT, business_types
 from .trust import context_key
 from .validate import (PLATFORM, SILENT, SUB_CATEGORY, Finding, asks_for_document, check_gate, check_sub_category_question,
                        check_template, check_yes_no, validate_sheet)
 
-KENYA_ONLY = ["evaluation", "eval_options", "eval_option_scores", "verify_against"]
 _CODE = re.compile(r"^(?P<code>[A-Za-z]+[-_ ][\w-]*?(?P<num>\d{3}))\s*:\s*(?P<desc>.+)$")
 _FIELDS = ["criteria", "marks", "system", "compliance", "answer_type", "mandatory", "attachment", "compliance_attach",
            "options", "option_scores", "archive_short_name", "acronym", "eligibility", "gate_question", "applies_to"]
@@ -67,23 +66,6 @@ def check_code(ws, sheet: Sheet, client: Optional[str]) -> List[Finding]:
     if ws.title != code[:31] and not ws.title.startswith(code[:28] + "~"):
         out.append(_f(sheet.name, 2, "CODE-TAB", "error", f"The tab is named '{ws.title}' but row 2 says {code}.",
                       "Name the tab after the code."))
-    return out
-
-
-def check_kenya_columns(ws, sheet: Sheet) -> List[Finding]:
-    """C5: Evaluation, Eval Options, Eval Options Scores and Verify Against
-    belong to the Kenya template and stay empty."""
-    cols = header_columns(ws, sheet.header_row)
-    out = []
-    for f in KENYA_ONLY:
-        if f not in cols:
-            continue
-        rows = [r for r in range(sheet.header_row + 1, ws.max_row + 1) if ws.cell(r, cols[f]).value not in (None, "")]
-        if rows:
-            label = dict(LAYOUT)[f]
-            out.append(_f(sheet.name, rows[0], "KENYA-COLUMN", "warning",
-                          f"{label} has values on {len(rows)} row(s); the column is for the Kenya template.",
-                          f"Leave {label} empty."))
     return out
 
 
@@ -141,9 +123,10 @@ def check_standard_blocks(sheet: Sheet) -> List[Finding]:
 
 
 def check_other_clients(sheet: Sheet, client: Optional[str]) -> List[Finding]:
-    """C18: another client's name inside a question (copied from its sheet)."""
+    """C18: another client's name inside a question (copied from its sheet). The names are the
+    clients' records in the bank, and every client code the bank holds."""
     own = (client or sheet.client or "").upper()
-    names = [(c, a) for c, aliases in CLIENT_ALIASES.items() if c.upper() != own for a in aliases]
+    names = [(c, a) for c, aliases in client_aliases().items() if c.upper() != own for a in aliases]
     out = []
     for r in sheet.rows:
         hit = next((a for _, a in names if re.search(rf"\b{re.escape(a)}\b", r.criteria)), None)
@@ -238,7 +221,7 @@ def check_workbook(path: str, client: Optional[str] = None, categories: Optional
     out = []
     codes = Counter(s.code for _, s in sheets)
     for ws, s in sheets:
-        out += check_layout(ws, s) + check_code(ws, s, client) + check_kenya_columns(ws, s) + check_blocks(ws, s)
+        out += check_layout(ws, s) + check_code(ws, s, client) + check_blocks(ws, s)
         if codes[s.code] > 1:
             out.append(_f(s.name, 2, "CODE-DUPLICATE", "error", f"{codes[s.code]} sheets use code {s.code}.",
                           "Give each category its own code.", PLATFORM))

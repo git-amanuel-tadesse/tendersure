@@ -13,9 +13,35 @@ from tendersure_cli import main
 
 def test_ingest_prints_the_flows_lines_and_fills_the_bank(corpus, tmp_path, capsys):
     bank = tmp_path / "bank.sqlite"
-    main(["ingest", str(corpus), "--bank", str(bank), "--out", str(tmp_path / "reports")])
+    main(["ingest", str(corpus), "--standing", "past", "--round", "2026", "--bank", str(bank),
+          "--out", str(tmp_path / "reports")])
     out = capsys.readouterr().out
     assert bank.exists() and "validation_report.xlsx" in out
+    with pytest.raises(SystemExit):
+        main(["ingest", str(corpus), "--bank", str(bank)])                # the standing is required
+
+
+def test_the_bank_command_shows_and_sets_its_records(corpus, tmp_path, capsys):
+    import openpyxl
+    bank = str(tmp_path / "bank.sqlite")
+    main(["ingest", str(corpus), "--standing", "generated", "--bank", bank, "--out", str(tmp_path / "reports")])
+    capsys.readouterr()
+    main(["bank", "source", "AAA.xlsx", "--standing", "approved", "--note", "the team's", "--bank", bank])
+    main(["bank", "client", "aaa", "--name", "Alpha Aid", "--alias", "Alpha", "--bank", bank])
+    wb = openpyxl.Workbook()
+    wb.active.append(["#", "Category Description"])
+    wb.active.append([1, "Supply of Office Stationery and Toners"])
+    wb.save(tmp_path / "list.xlsx")
+    main(["bank", "list", str(tmp_path / "list.xlsx"), "--client", "AAA", "--standing", "draft", "--bank", bank])
+    main(["bank", "reread", "--bank", bank])
+    assert "4 sheets read again" in capsys.readouterr().out
+    main(["bank", "show", "--bank", bank])
+    out = capsys.readouterr().out
+    assert "AAA: Alpha Aid (also Alpha)" in out and "approved" in out and "AAA.xlsx" in out
+    assert "draft" in out and "list.xlsx  1 categories" in out and "generated" in out      # BBB stays generated
+    with pytest.raises(SystemExit) as e:
+        main(["bank", "source", "nothing.xlsx", "--standing", "past", "--bank", bank])
+    assert "no workbook matches" in str(e.value.code)
 
 
 def test_check_exits_1_on_errors_and_never_changes_the_workbook(corpus, tmp_path, capsys):

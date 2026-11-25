@@ -197,6 +197,8 @@ def test_llm_extractor_sends_anonymised_text_not_the_pdf(tmp_path, monkeypatch):
                "categories": [{"number": c.number, "description": c.description, "group": c.group,
                                "sub_categories": c.sub_categories, "kind": "goods"} for c in _cats()]}
     t = FakeTransport(payload)
+    from tendersure.privacy import register_client
+    register_client("ERCS", ["Ethiopian Red Cross Society", "Red Cross Society", "Ethiopian Red Cross"])
     data = LLMExtractor(llm=OpenRouterLLM(model="google/gemini-4-argon", transport=t)).ask("n.pdf", "ERCS")
     sent = json.dumps(t.calls[0][2])
     for secret in ("Red Cross", "ERCS", "clearskies", "tendersure", "955 210"):
@@ -312,7 +314,8 @@ def test_key_and_model_from_dotenv(tmp_path, monkeypatch):
 # --- privacy -------------------------------------------------------------------
 
 def test_anonymiser_round_trip_and_guard():
-    from tendersure.privacy import Anonymiser, PrivacyError
+    from tendersure.privacy import Anonymiser, PrivacyError, register_clients
+    register_clients(["ILRI"])                      # as loading the bank does for every client it holds
     a = Anonymiser("ERCS")
     raw = ("Is your company a current supplier of ERCS? Seen in ILRI-ET-078 for ILRI. "
            "Email procurement@redcross.org, call +251 911 234 567. Period 2026-2029, ISO/IEC 27001.")
@@ -387,11 +390,11 @@ def test_notice_narrative_is_not_sent():
 # --- the bank as the only source -------------------------------------------------
 
 def test_bank_ingest_is_incremental_and_complete(corpus, tmp_path):
-    from tendersure.store import BankStore
+    from tendersure.store import BankStore, Source
     bank = BankStore(str(tmp_path / "bank.sqlite"))
-    first = bank.ingest_folder(str(corpus))
+    first = bank.ingest_folder(str(corpus), Source("past"))
     assert first["added"] == 2 and first["sheets_added"] == 4
-    again = bank.ingest_folder(str(corpus))
+    again = bank.ingest_folder(str(corpus), Source("past"))
     assert again["added"] == 0 and again["unchanged"] == 2          # nothing re-read
     fresh = {s.name: s for s in load_corpus(str(corpus), cache=False)}
     stored = {s.name: s for s in bank.load_sheets()}
@@ -403,7 +406,7 @@ def test_bank_ingest_is_incremental_and_complete(corpus, tmp_path):
     wb = openpyxl.load_workbook(corpus / "BBB.xlsx")
     wb.active.cell(2, 2, "BBB-ET-001: Provision of Catering and Canteen Services")
     wb.save(corpus / "BBB.xlsx")
-    changed = bank.ingest_folder(str(corpus))
+    changed = bank.ingest_folder(str(corpus), Source("past"))
     assert changed["replaced"] == 1 and bank.summary()["sheets"] == 4
     assert any(s.description.endswith("Canteen Services") for s in bank.load_sheets())
 
@@ -607,8 +610,8 @@ def test_incomplete_reference_blocks_and_missing_sections_are_found():
 
 
 def test_underscore_sheet_codes_and_names_inside_them_are_hidden():
-    from tendersure.privacy import Anonymiser, PrivacyError, register_clients
-    register_clients(["NRC"])
+    from tendersure.privacy import Anonymiser, PrivacyError, register_client
+    register_client("NRC", ["Norwegian Refugee Council"])
     anon = Anonymiser("NRC")
     text = ("NEW CATEGORY: NRC_2027_28_030: Provision of Reception Services\n"
             "Draft copied from: NRC_2027_28_020: Provision of Freight Clearing\n"

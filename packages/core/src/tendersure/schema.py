@@ -97,15 +97,6 @@ LAYOUT = [
 # Rows whose Section cell carries these are structural, not questions.
 STRUCTURAL_LABELS = {"sub total", "subtotal", "total marks", "total"}
 
-# Client tokens stripped when normalising question text so that the same
-# question across clients collapses to one bank entry.
-CLIENT_TOKENS = ["ILRI", "ERCS", "SNV", "TASL", "Schindler", "TenderSure"]
-
-# Client names that may appear inside question text and must be swapped for
-# the target client when a question is reused. TenderSure is the platform,
-# not a client, and is deliberately absent.
-CLIENT_NAMES = ["ERCS", "SNV", "ILRI", "TASL", "Schindler"]
-
 # Canonical section keys. Labels differ in suffix ("- ESG", "-TECH") and
 # wording ("Director/ Shareholder Information" vs "Shareholder Information")
 # across clients; the first matching keyword decides.

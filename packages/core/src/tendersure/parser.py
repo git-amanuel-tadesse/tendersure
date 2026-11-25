@@ -10,7 +10,7 @@ from typing import Dict, Optional, List
 
 import openpyxl
 
-from .schema import COLUMNS, LAYOUT, STRUCTURAL_LABELS, CLIENT_TOKENS, COUNTRY_CODES, SECTION_KEYS
+from .schema import COLUMNS, LAYOUT, STRUCTURAL_LABELS, COUNTRY_CODES, SECTION_KEYS
 
 
 @dataclass
@@ -35,6 +35,12 @@ class Row:
     gate_question: bool = False
     applies_to: Optional[str] = None
     eligibility: bool = False
+    # The Kenya template's columns. Other clients fill them too (PSI checks Years in business against
+    # the Trade License: Verify Against = TL), so they are kept as written.
+    evaluation: Optional[float] = None
+    eval_options: Optional[str] = None
+    eval_option_scores: Optional[str] = None
+    verify_against: Optional[str] = None
 
     def option_list(self) -> List[str]:
         if not self.options:
@@ -75,6 +81,11 @@ class Sheet:
     source_path: Optional[str] = None
     misplaced_labels: List[int] = field(default_factory=list)
     source_hash: Optional[str] = None      # the workbook version in the bank
+    # The source the bank records (spec 22 A2): set when a sheet is loaded from the bank.
+    standing: Optional[str] = None         # approved, generated or past
+    round: Optional[str] = None
+    country: Optional[str] = None
+    group: Optional[str] = None            # the category's group, from the client's approved list
 
 
 def _clean(v):
@@ -104,11 +115,25 @@ def _int(v):
     return int(n) if n is not None else None
 
 
+_NAMES_RX: Dict[tuple, "re.Pattern"] = {}
+
+
+def _client_names_rx():
+    """Every client name the bank and this process know, and the platform's, as one pattern."""
+    from .privacy import PLATFORM_ALIASES, client_aliases
+    names = tuple(sorted({n.lower() for ns in client_aliases().values() for n in ns} |
+                         {n.lower() for n in PLATFORM_ALIASES}, key=len, reverse=True))
+    if names not in _NAMES_RX:
+        _NAMES_RX.clear()
+        _NAMES_RX[names] = re.compile(r"\b(?:" + "|".join(re.escape(n) for n in names) + r")\b")
+    return _NAMES_RX[names]
+
+
 def normalise(text: str) -> str:
-    """Collapse a question to a comparable key, with client names templated."""
+    """Collapse a question to a comparable key, with client names templated (the clients' names
+    come from their records in the bank, not from code)."""
     s = str(text).replace("\xa0", " ").strip().lower()
-    for tok in CLIENT_TOKENS:
-        s = re.sub(rf"\b{tok.lower()}\b", "<client>", s)
+    s = _client_names_rx().sub("<client>", s)
     s = re.sub(r"\s+", " ", s)
     s = re.sub(r"[^\w<>/ ]", "", s)
     return s.strip()
@@ -262,6 +287,10 @@ def parse_sheet(ws, source_file: str) -> Optional[Sheet]:
                 gate_question=_flag(v("gate_question")),
                 applies_to=_clean(v("applies_to")),
                 eligibility=_flag(v("eligibility")),
+                evaluation=_num(v("evaluation")),
+                eval_options=_clean(v("eval_options")),
+                eval_option_scores=_clean(v("eval_option_scores")),
+                verify_against=_clean(v("verify_against")),
             )
         )
 

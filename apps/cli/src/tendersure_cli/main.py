@@ -1,7 +1,10 @@
 """Command line: tendersure <command> ...
 
-  ingest      add a folder of workbooks to the bank (data/bank.sqlite; only
-              new or changed files are read) and write the reports
+  ingest      add a folder of workbooks (or a backup bank file) to the bank
+              (data/bank.sqlite; only new or changed files are read), with
+              their standing, and write the reports
+  bank        what the bank holds by client; set a workbook's source, a
+              client's record, add a category list, or read it all again
   categories  extract the category table from a prequalification notice PDF
   check       check a workbook (the platform's rules, the template, codes;
               exit 1 on errors)
@@ -27,8 +30,58 @@ def _need(path: str, what: str, how: str):
         sys.exit(f"{what} not found: {path}\n  {how}")
 
 
+def _source(a, client=None) -> "flows.Source":
+    return flows.Source(a.standing, a.round, a.date, a.note or "", client)
+
+
 def cmd_ingest(a):
-    flows.ingest(a.corpus, a.bank, a.out)
+    flows.ingest(a.corpus, a.bank, a.out, _source(a))
+
+
+def cmd_bank_show(a):
+    for c in flows.bank_contents(a.bank):
+        print(f"{c['code'] or '(no client)'}" + (f": {c['name']}" if c["name"] else "") +
+              (f" (also {', '.join(c['aliases'])})" if c["aliases"] else ""))
+        for w in c["workbooks"]:
+            grades = {}
+            for s in w["sheets"]:
+                grades[s["grade"]] = grades.get(s["grade"], 0) + 1
+            print(f"  workbook {w['hash'][:10]}  {w['standing'] or 'no standing'}  {w['round'] or ''}  {w['name']}"
+                  f"  {len(w['sheets'])} sheets ({', '.join(f'{n} {g}' for g, n in grades.items())})")
+        for l in c["lists"]:
+            print(f"  list {l['id']}  {l['standing']}  {l['round'] or ''}  {l['name']}  {l['categories']} categories")
+
+
+def _hash(a) -> str:
+    """A workbook named by its hash, the start of it, or its file name."""
+    found = [w["hash"] for c in flows.bank_contents(a.bank) for w in c["workbooks"]
+             if w["hash"].startswith(a.workbook) or w["name"] == a.workbook]
+    found = list(dict.fromkeys(found))
+    if len(found) != 1:
+        sys.exit(f"{'no' if not found else 'more than one'} workbook matches '{a.workbook}': "
+                 "give its hash (tendersure bank show)")
+    return found[0]
+
+
+def cmd_bank_source(a):
+    flows.set_workbook_source(_hash(a), a.standing, a.round, a.date, a.note, a.bank)
+    print("source set")
+
+
+def cmd_bank_reread(a):
+    print(f"{flows.reread(a.bank)} sheets read again from the bank's stored workbooks, and graded")
+
+
+def cmd_bank_client(a):
+    rec = flows.set_client(a.code, a.name or "", a.alias or [], a.country, a.bank)
+    print(f"{rec.code}: {rec.name}" + (f" (also {', '.join(rec.aliases)})" if rec.aliases else ""))
+
+
+def cmd_bank_list(a):
+    _need(a.file, "list file", "check the path; quote it if it contains spaces")
+    got = flows.add_list(a.file, _source(a, a.client.upper()), a.tab or [], bank=a.bank)
+    print(f"list {got['id']}: {got['categories']} categories" +
+          (f" in {len(got['groups'])} groups" if got["groups"] else ""))
 
 
 def cmd_categories(a):
@@ -58,11 +111,48 @@ def main(argv=None):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p = sub.add_parser("ingest", help="validate a corpus and build the bank")
-    p.add_argument("corpus", help="folder of criteria workbooks (subfolders included)")
+    def source_args(p, standings, required=True):
+        p.add_argument("--standing", choices=standings, required=required,
+                       help="approved: the team's final; generated: our output, not yet approved; "
+                            "past: work from before the tool" + ("; draft: the client's draft as written"
+                                                                 if "draft" in standings else ""))
+        p.add_argument("--round", help="the round the work belongs to, e.g. 2026 or 2026-2029")
+        p.add_argument("--date", help="when the work was done, as known (YYYY-MM-DD or YYYY)")
+        p.add_argument("--note")
+
+    p = sub.add_parser("ingest", help="validate workbooks and add them to the bank, with their source")
+    p.add_argument("corpus", help="folder of criteria workbooks (subfolders included), or a bank file (.sqlite) "
+                                  "whose workbooks are brought back")
+    source_args(p, flows.STANDINGS)
     p.add_argument("--bank", default=P.bank, help="the bank to add them to")
     p.add_argument("--out", default=P.reports)
     p.set_defaults(fn=cmd_ingest)
+
+    p = sub.add_parser("bank", help="what the bank holds; its sources, client records and category lists")
+    bank = p.add_subparsers(dest="what", required=True)
+    q = bank.add_parser("show", help="by client: workbooks with standing and grades, category lists")
+    q.set_defaults(fn=cmd_bank_show)
+    q = bank.add_parser("source", help="correct a workbook's source")
+    q.add_argument("workbook", help="its hash (or the start of it) or its file name, as bank show prints")
+    source_args(q, flows.STANDINGS, required=False)
+    q.set_defaults(fn=cmd_bank_source)
+    q = bank.add_parser("reread", help="read every stored workbook again (after the reader learned something new)")
+    q.set_defaults(fn=cmd_bank_reread)
+    q = bank.add_parser("client", help="a client's record: its full name and other names (privacy hides them all)")
+    q.add_argument("code")
+    q.add_argument("--name", help="the full name, e.g. 'Ethiopian Red Cross Society'")
+    q.add_argument("--alias", action="append", help="another way it is written (repeat for each)")
+    q.add_argument("--country")
+    q.set_defaults(fn=cmd_bank_client)
+    q = bank.add_parser("list", help="add a category list as written, with its client and source")
+    q.add_argument("file", help=".xlsx or .csv")
+    q.add_argument("--client", required=True)
+    q.add_argument("--tab", action="append", help="a tab read as part of the list (repeat; default: the first "
+                                                  "tab with a list)")
+    source_args(q, flows.LIST_STANDINGS)
+    q.set_defaults(fn=cmd_bank_list)
+    for q in bank.choices.values():
+        q.add_argument("--bank", default=P.bank)
 
     p = sub.add_parser("categories", help="extract categories from a notice PDF")
     p.add_argument("pdf")

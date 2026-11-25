@@ -1,8 +1,9 @@
 """tendersure.flows: the steps every app runs, and the only part of core the apps may import.
 
 Each step takes plain inputs, reports through the `tendersure` logger and returns a result; it never
-prints and never exits. Since spec 22 B these are the body's steps only: the bank, reading a client's
-files, and checking a workbook. Building criteria and shaping a category list return with the new
+prints and never exits. Since spec 22 B these are the body's steps only: the bank (its workbooks, category
+lists and client records, each with its source: spec 22 A2), reading a client's files, and checking a
+workbook. Building criteria and shaping a category list return with the new
 brain (spec 22 D).
 """
 
@@ -16,6 +17,8 @@ from .categories import CategoriesResult, ENGINES, extract as extract_categories
 from .check import CheckResult, check, preview_sheet
 from .common import FlowError, Model, ModelStatus, load_corpus, load_source, log, model_status
 from .drafts import draft_tabs, read_draft, read_previous
+from .bank import (LIST_STANDINGS, STANDINGS, ClientRecord, Source, add_list, bank_contents, list_items, regrade,
+                   remove_list, reread, set_client, set_list_source, set_workbook_source)
 from .ingest import BankStatus, IngestResult, bank_status, ingest
 
 __all__ = [
@@ -23,6 +26,8 @@ __all__ = [
     "Paths", "current", "use", "LLMError", "PrivacyError",
     "Category", "Draft", "Previous",
     "ingest", "bank_status", "IngestResult", "BankStatus",
+    "STANDINGS", "LIST_STANDINGS", "Source", "ClientRecord", "bank_contents", "set_workbook_source", "set_client",
+    "add_list", "list_items", "set_list_source", "remove_list", "regrade", "reread",
     "extract_categories", "CategoriesResult", "ENGINES",
     "draft_tabs", "read_draft", "read_previous",
     "check", "CheckResult", "preview_sheet",

@@ -69,12 +69,15 @@ export async function unwrap<T>(call: Promise<Result<T>>): Promise<Present<T>> {
   throw new ApiError(response.status, body.error ?? response.statusText, body.detail ?? null);
 }
 
-/** multipart/form-data for the upload endpoints, which take files. */
-export function formData(fields: Record<string, File | Blob | (File | Blob)[]>, names?: Record<string, string[]>) {
+type FormValue = File | Blob | string;
+
+/** multipart/form-data for the upload endpoints, which take files and, beside them, text fields. */
+export function formData(fields: Record<string, FormValue | FormValue[]>, names?: Record<string, string[]>) {
   const fd = new FormData();
   for (const [key, value] of Object.entries(fields)) {
-    const files = Array.isArray(value) ? value : [value];
-    files.forEach((f, i) => fd.append(key, f, names?.[key]?.[i] ?? (f instanceof File ? f.name : key)));
+    const values = Array.isArray(value) ? value : [value];
+    values.forEach((v, i) =>
+      typeof v === "string" ? fd.append(key, v) : fd.append(key, v, names?.[key]?.[i] ?? (v instanceof File ? v.name : key)));
   }
   return fd;
 }

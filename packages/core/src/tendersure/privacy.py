@@ -30,25 +30,58 @@ from typing import Dict, Iterable, List, Optional
 
 from .paths import current
 
-# Known clients and how they are written in sheets and notices. Longest
-# aliases first, so "Ethiopian Red Cross Society" is replaced before "Red Cross".
-CLIENT_ALIASES: Dict[str, List[str]] = {
-    "ERCS": ["Ethiopian Red Cross Society", "Ethiopian Red Cross", "Red Cross Society", "ERCS"],
-    "SNV": ["SNV Netherlands Development Organisation", "SNV Netherlands", "SNV"],
-    "ILRI": ["International Livestock Research Institute", "ILRI"],
-    "NRC": ["Norwegian Refugee Council", "NRC"],
-    "TASL": ["TASL"],
-    "Schindler": ["Schindler"],
-}
 PLATFORM_ALIASES = ["TenderSure", "Tender Sure", "tendersure.africa"]
 
-# Every client code seen in the corpus is registered when it is loaded, so a
-# client nobody listed above is still hidden.
-_REGISTERED: set = set()
+# Who the clients are is data, not code: each client's record in the bank (store.client_records) gives
+# its code and the names it is written by ("ERCS": Ethiopian Red Cross Society, Red Cross Society...).
+# Every client code seen in a loaded sheet is registered too, so a client with no record is still hidden
+# by its code; a record adds its full names.
+_REGISTERED: Dict[str, set] = {}
+_VERSION = [0]                          # bumped when _REGISTERED changes
+_BANK_CACHE: Dict[str, tuple] = {}      # bank path -> (mtime, records)
+_ALIASES_CACHE: list = [None, None]     # (key, result) of client_aliases
 
 
 def register_clients(codes: Iterable[str]):
-    _REGISTERED.update(c for c in codes if c)
+    for c in codes:
+        if c and c not in _REGISTERED:
+            _REGISTERED[c] = set()
+            _VERSION[0] += 1
+
+
+def register_client(code: str, names: Iterable[str] = ()):
+    """A client and the names it is written by, for this process (the bank's records are read anyway)."""
+    _REGISTERED.setdefault(code, set()).update(n.strip() for n in names if n and n.strip())
+    _VERSION[0] += 1
+
+
+def _bank_records():
+    """(the bank's path and mtime, its client records as code -> names)."""
+    path = current().bank
+    try:
+        stamp = os.stat(path).st_mtime_ns
+    except OSError:
+        return (path, None), {}
+    hit = _BANK_CACHE.get(path)
+    if not hit or hit[0] != stamp:
+        from .store import client_records      # store imports this module: import here, not above
+        hit = (stamp, {r.code: list(r.aliases) + ([r.name] if r.name else []) for r in client_records(path)})
+        _BANK_CACHE[path] = hit
+    return (path, stamp), hit[1]
+
+
+def client_aliases() -> Dict[str, List[str]]:
+    """Every known client -> the names it is written by, its code included, longest first (so
+    "Ethiopian Red Cross Society" is replaced before "Red Cross")."""
+    where, bank = _bank_records()
+    key = (where, _VERSION[0])
+    if _ALIASES_CACHE[0] != key:
+        merged: Dict[str, set] = {}
+        for code, names in list(bank.items()) + list(_REGISTERED.items()):
+            merged.setdefault(code, set()).update(names)
+        _ALIASES_CACHE[:] = [key, {c: sorted(n | {c}, key=len, reverse=True) for c, n in merged.items()}]
+    return _ALIASES_CACHE[1]
+
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
 _URL = re.compile(r"\b(?:https?://|www\.)\S+|\b[\w-]+\.(?:africa|com|org|net|et|io)\b(?:/\S*)?", re.I)
@@ -84,9 +117,9 @@ class Anonymiser:
     def __init__(self, target_client: Optional[str] = None, extra_terms: Iterable[str] = None):
         self.forward: Dict[str, str] = {}      # real -> placeholder
         self.back: Dict[str, str] = {}         # placeholder -> real (local only)
-        aliases = {c: list(a) for c, a in CLIENT_ALIASES.items()}
-        for c in _REGISTERED | ({target_client} if target_client else set()):
-            aliases.setdefault(c, [c])
+        aliases = client_aliases()
+        if target_client:
+            aliases.setdefault(target_client, [target_client])
         letters = iter(f"{a}{b}".strip() for b in " ABCDEFGHIJKLMNOPQRSTUVWXYZ" for a in "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
         next(letters)                                       # "A" is the target client
         for c in sorted(aliases, key=lambda c: (c != target_client, c)):
