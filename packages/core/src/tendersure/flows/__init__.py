@@ -15,6 +15,8 @@ from ..previous import Previous
 from ..privacy import PrivacyError
 from .categories import CategoriesResult, ENGINES, extract as extract_categories
 from .check import CheckResult, check, preview_sheet
+from .comments import (KINDS, Comment, Pin, add_comment, change_comment, comments_for_job, import_comments,
+                       list_comments, remove_comment)
 from .common import FlowError, Model, ModelStatus, load_corpus, load_source, log, model_status
 from .drafts import draft_tabs, read_draft, read_previous
 from .bank import (LIST_STANDINGS, STANDINGS, ClientRecord, Source, add_list, bank_contents, list_items, regrade,
@@ -31,4 +33,6 @@ __all__ = [
     "extract_categories", "CategoriesResult", "ENGINES",
     "draft_tabs", "read_draft", "read_previous",
     "check", "CheckResult", "preview_sheet",
+    "KINDS", "Comment", "Pin", "add_comment", "list_comments", "change_comment", "remove_comment",
+    "import_comments", "comments_for_job",
 ]

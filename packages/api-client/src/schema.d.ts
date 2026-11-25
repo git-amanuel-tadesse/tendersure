@@ -162,6 +162,40 @@ export interface paths {
         patch: operations["bank_workbook_source_bank_workbooks__file_hash__patch"];
         trace?: never;
     };
+    "/api/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["comments_list_comments_comments_get"];
+        put?: never;
+        post: operations["comments_add_comment_comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comments/{comment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a comment typed by mistake; one that no longer applies is switched off instead. */
+        delete: operations["comments_remove_comment_comments__comment_id__delete"];
+        options?: never;
+        head?: never;
+        /** Change the words or context, or switch it on or off. Fields left out stay as they are. */
+        patch: operations["comments_change_comment_comments__comment_id__patch"];
+        trace?: never;
+    };
     "/api/exercises": {
         parameters: {
             query?: never;
@@ -580,6 +614,166 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CommentChange */
+        CommentChange: {
+            /**
+             * Client
+             * @default null
+             */
+            client?: string | null;
+            /**
+             * Job
+             * @default null
+             */
+            job?: string | null;
+            /**
+             * Kind
+             * @default null
+             */
+            kind?: ("pattern" | "specific") | null;
+            /**
+             * Note
+             * @default null
+             */
+            note?: string | null;
+            /**
+             * On
+             * @default null
+             */
+            on?: boolean | null;
+            /**
+             * Origin
+             * @default null
+             */
+            origin?: string | null;
+            /** @default null */
+            pin?: components["schemas"]["PinModel"] | null;
+            /**
+             * Said At
+             * @default null
+             */
+            said_at?: string | null;
+            /**
+             * Said By
+             * @default null
+             */
+            said_by?: string | null;
+            /**
+             * Text
+             * @default null
+             */
+            text?: string | null;
+        };
+        /** CommentIn */
+        CommentIn: {
+            /**
+             * Client
+             * @default null
+             */
+            client?: string | null;
+            /**
+             * Job
+             * @default null
+             */
+            job?: string | null;
+            /**
+             * Kind
+             * @default pattern
+             * @enum {string}
+             */
+            kind?: "pattern" | "specific";
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * On
+             * @default true
+             */
+            on?: boolean;
+            /**
+             * Origin
+             * @default
+             */
+            origin?: string;
+            /** @default null */
+            pin?: components["schemas"]["PinModel"] | null;
+            /**
+             * Said At
+             * @default null
+             */
+            said_at?: string | null;
+            /**
+             * Said By
+             * @default team
+             */
+            said_by?: string;
+            /** Text */
+            text: string;
+            /**
+             * Written By
+             * @default
+             */
+            written_by?: string;
+        };
+        /** CommentList */
+        CommentList: {
+            /** Comments */
+            comments: components["schemas"]["CommentOut"][];
+        };
+        /** CommentOut */
+        CommentOut: {
+            /** Added At */
+            added_at: string;
+            /**
+             * Client
+             * @description none: every client (the team's template rules)
+             * @default null
+             */
+            client?: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Job
+             * @description a specific comment's job (exercise id)
+             * @default null
+             */
+            job?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pattern" | "specific";
+            /** Note */
+            note: string;
+            /** On */
+            on: boolean;
+            /**
+             * Origin
+             * @description the round or document it came from
+             */
+            origin: string;
+            /** @default null */
+            pin?: components["schemas"]["PinModel"] | null;
+            /**
+             * Said At
+             * @default null
+             */
+            said_at?: string | null;
+            /**
+             * Said By
+             * @description the client, or a team member
+             */
+            said_by: string;
+            /**
+             * Text
+             * @description the words, as said
+             */
+            text: string;
+            /** Written By */
+            written_by: string;
+        };
         /**
          * Draft
          * @description A row of a client's draft category list.
@@ -931,6 +1125,20 @@ export interface components {
             name: string;
             /** Prefix */
             prefix: string;
+        };
+        /** PinModel */
+        PinModel: {
+            /**
+             * Question
+             * @description the question's wording; none: the whole sheet
+             * @default null
+             */
+            question?: string | null;
+            /**
+             * Sheet
+             * @description the sheet's code, e.g. PSI-ET-2026-033
+             */
+            sheet: string;
         };
         /** RefineState */
         RefineState: {
@@ -1370,6 +1578,137 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BankContents"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    comments_list_comments_comments_get: {
+        parameters: {
+            query?: {
+                /** @description this client's comments and those for every client */
+                client?: string | null;
+                /** @description with client: what a build of this job applies */
+                job?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentList"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    comments_add_comment_comments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentOut"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    comments_remove_comment_comments__comment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    comments_change_comment_comments__comment_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentOut"];
                 };
             };
             /** @description Unprocessable Content */

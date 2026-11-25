@@ -3,6 +3,8 @@
   ingest      add a folder of workbooks (or a backup bank file) to the bank
               (data/bank.sqlite; only new or changed files are read), with
               their standing, and write the reports
+  comments    comments stored as content (spec 22 D): list, add, import a
+              client's rounds, switch on or off
   bank        what the bank holds by client; set a workbook's source, a
               client's record, add a category list, or read it all again
   categories  extract the category table from a prequalification notice PDF
@@ -98,6 +100,33 @@ def cmd_check(a):
         sys.exit(1)
 
 
+def cmd_comments_list(a):
+    for c in flows.list_comments(a.client, a.bank):
+        where = (c.client or "every client") + (f", job {c.job}" if c.job else "") + \
+            (f", {c.pin.sheet}" + (f" / {c.pin.question}" if c.pin.question else "") if c.pin else "")
+        print(f"{c.id}  {'on ' if c.on else 'off'}  {c.kind:8}  {where}  [{c.said_by}{', ' + c.origin if c.origin else ''}]")
+        print(f"    {c.text}")
+
+
+def cmd_comments_add(a):
+    pin = flows.Pin(a.sheet, a.question) if a.sheet else None
+    c = flows.add_comment(flows.Comment(a.text, said_by=a.said_by, written_by=a.written_by or "", said_at=a.said_at,
+                                        client=a.client, job=a.job, pin=pin,
+                                        kind="specific" if a.specific else "pattern", origin=a.origin or ""), a.bank)
+    print(f"comment {c.id} added")
+
+
+def cmd_comments_import(a):
+    _need(a.file, "comments file", "one JSON object per line: text, said_by, client, origin...")
+    print(f"{flows.import_comments(a.file, a.bank)} comments added")
+
+
+def cmd_comments_switch(a):
+    for cid in a.ids:
+        flows.change_comment(cid, a.bank, on=a.what == "on")
+    print(f"{len(a.ids)} switched {a.what}")
+
+
 class _Print(logging.Handler):
     """The flows' report lines, printed as they come (to the stdout of the moment, so tests can capture it)."""
 
@@ -174,6 +203,33 @@ def main(argv=None):
     p.add_argument("--against", help="the generated workbook: what changed since is listed")
     p.add_argument("--out", help="the report workbook (default reports/<name>_check.xlsx)")
     p.set_defaults(fn=cmd_check)
+
+    p = sub.add_parser("comments", help="comments stored as content: what each build applies")
+    com = p.add_subparsers(dest="what", required=True)
+    q = com.add_parser("list", help="every comment, or a client's and those for every client")
+    q.add_argument("--client")
+    q.set_defaults(fn=cmd_comments_list)
+    q = com.add_parser("add", help="add a comment in its words")
+    q.add_argument("text")
+    q.add_argument("--said-by", default="team", help="the client, or a team member")
+    q.add_argument("--written-by")
+    q.add_argument("--said-at", help="when it was said (YYYY-MM-DD)")
+    q.add_argument("--client", help="none: every client")
+    q.add_argument("--specific", action="store_true", help="this job only (needs --job)")
+    q.add_argument("--job", help="the exercise id")
+    q.add_argument("--sheet", help="pin it to a sheet, by its code")
+    q.add_argument("--question", help="and to a question, by its wording")
+    q.add_argument("--origin", help="the round or document it came from")
+    q.set_defaults(fn=cmd_comments_add)
+    q = com.add_parser("import", help="add comments typed once, one JSON object per line")
+    q.add_argument("file")
+    q.set_defaults(fn=cmd_comments_import)
+    for what in ("on", "off"):
+        q = com.add_parser(what, help=f"switch comments {what}")
+        q.add_argument("ids", nargs="+")
+        q.set_defaults(fn=cmd_comments_switch)
+    for q in com.choices.values():
+        q.add_argument("--bank", default=P.bank)
 
     a = ap.parse_args(argv)
     handler = _Print()

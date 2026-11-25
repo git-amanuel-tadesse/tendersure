@@ -86,6 +86,7 @@ class Sheet:
     round: Optional[str] = None
     country: Optional[str] = None
     group: Optional[str] = None            # the category's group, from the client's approved list
+    grade: Optional[str] = None            # trust.grade's tier, as the bank kept it
 
 
 def _clean(v):

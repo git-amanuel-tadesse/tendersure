@@ -68,3 +68,25 @@ def test_the_tendersure_command_is_installed_and_names_what_is_paused():
     assert done.returncode == 0 and "usage: tendersure" in done.stdout
     assert all(c in done.stdout for c in ("ingest", "categories", "check"))
     assert "being rebuilt" in done.stdout and "generate" not in done.stdout.split("Building")[0]
+
+
+def test_comments_are_added_imported_listed_and_switched(tmp_path, capsys):
+    import json
+    bank = str(tmp_path / "bank.sqlite")
+    main(["comments", "add", "Marks appear in two columns", "--origin", "template rules", "--bank", bank])
+    f = tmp_path / "aaa.jsonl"
+    f.write_text(json.dumps({"text": "Use PO, not LPO", "said_by": "AAA", "client": "AAA", "origin": "round 1"}))
+    main(["comments", "import", str(f), "--bank", bank])
+    main(["comments", "add", "Drop shareholder 2", "--client", "AAA", "--specific", "--job", "aaa-2026",
+          "--sheet", "AAA-ET-2026-001", "--bank", bank])
+    capsys.readouterr()
+    main(["comments", "list", "--client", "AAA", "--bank", bank])
+    out = capsys.readouterr().out
+    assert "every client" in out and "Use PO, not LPO" in out and "job aaa-2026, AAA-ET-2026-001" in out
+    cid = out.split()[0]
+    main(["comments", "off", cid, "--bank", bank])
+    main(["comments", "list", "--bank", bank])
+    assert capsys.readouterr().out.count(" off ") == 1
+    with pytest.raises(SystemExit) as e:
+        main(["comments", "add", "here only", "--specific", "--bank", bank])
+    assert "one job" in str(e.value.code)

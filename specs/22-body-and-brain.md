@@ -398,10 +398,113 @@ connected.
 - Run 26 and the team's final are not near-identical, so both are graded
   clean. The matcher (part D) prefers approved by standing.
 
-## Open questions
+## Decided for D (2026-11-25)
 
-1. **Who adds comments?** Only the team, or later the client directly?
-2. **How does the team point at a row or sheet in a prompt?** Screenshots
-   cannot be sent to the model.
-3. **The API and web app.** Keep Flask + TanStack and replace the pages, or
-   redesign the UI around the job loop?
+**Amref replayed on paper** (build-order step 1; the details, with client wording, are in
+`reports/TenderSure - Amref replayed on paper.md`, git-ignored):
+- **The team reuses row by row; it never copied one whole list.** Its 62-row
+  Amref proposal took:
+  - 24 rows from PSI's approved wording;
+  - 36 from Amref's own draft;
+  - 2 from elsewhere.
+
+  Amref then rewrote 13 rows before publishing 58.
+- **The team's 16 comments ask for a handful of moves:**
+  - reuse another list's wording;
+  - reuse its groups;
+  - drop by source;
+  - split, merge, rename, remove words;
+  - move to a group.
+
+  The comment loop never reached the list; the team pasted it in.
+- **So the matcher works per category, and every row keeps its source.**
+
+**Answers to the open questions:**
+1. **The first target is the criteria workbook**, where the team spent the
+   most hand work. The yardstick is PSI's three rounds of comments, stored as
+   content, taking the drafted workbook to the team's final (approved) PSI
+   workbook, not to run 26. The category list follows on the same comment
+   store and prompt handler.
+2. **Only the team writes comments.** Each comment names who said it (the
+   client, or a team member). The client never logs in.
+3. **Pointing at a place: click, then write.** The team clicks the sheet or
+   row, and the comment is pinned to it by the sheet's code and the question's
+   wording, never by a row number. Words alone still work: the system shows
+   what it matched.
+4. **The UI is redesigned around the job loop.** The brain's core and its API
+   come first, with no new pages. Then the job page is prototyped in variants
+   to choose from before it is built.
+
+## As built: step D, so far (2026-11-25)
+
+**D2, comments stored as content** (`tendersure.brain.comments`, in the bank's `comments` table).
+- **Each comment keeps:**
+  - its words, as said;
+  - who said it, who typed it, and when;
+  - its client (none: every client);
+  - its job, for a specific comment;
+  - a pin: the sheet's code and the question's wording, never a row number;
+  - pattern or specific;
+  - on or off;
+  - its round, and a note.
+- **A build takes:** the comments that are on, for every client and for its
+  client, plus the specific ones of its own job.
+- **Where they are used:**
+  - flows: `add_comment`, `list_comments`, `comments_for_job`,
+    `change_comment`, `remove_comment`, `import_comments` (one JSON object
+    per line);
+  - the API: `/api/comments` (GET, POST) and `/api/comments/<id>` (PATCH,
+    DELETE);
+  - the CLI: `tendersure comments list | add | import | on | off`.
+- **Typed into the real bank once, word for word** (from a git-ignored file),
+  50 comments:
+  - the team's 10 template rules, for every client;
+  - PSI's three rounds, 30 comments. Three are off: they pointed at
+    screenshots that are not in the text;
+  - the team's 10 Amref list comments.
+
+**D3, the matcher** (`tendersure.brain.matcher`).
+- **It ranks with the body's retriever** (wording, group, goods or service)
+  and adds the bank's facts:
+  - only sheets graded clean or correctable;
+  - approved before past, and past before generated;
+  - a (client, round) can be left out, for a replay.
+- **Each candidate comes with one line on why.** For example:
+  "ERCS-ET-2026-005 (ERCS, approved, round 2026-2029, ET): wording 100% alike;
+  same group (GENERAL); same kind (service)".
+- **It holds no preference of its own.** "Take the questions from the
+  Ethiopian jobs" is a comment, for the draft builder to apply.
+
+**PSI replayed through the matcher** (PSI's own sheets left out; the details
+are in `reports/`):
+- For the 77 categories of the team's final, the matcher picks ERCS's
+  approved sheets 70 times, ILRI 4 and NRC 2.
+- **The source already holds 87% of the team's final questions**, word for
+  word. The team kept 87% of the source's questions.
+- **What separates the copy from the team's final** is about 726 rows to add
+  and 723 to drop, most of them the same few changes across many sheets:
+  - added: the VAT certificate (Version 3), the 30-day credit question,
+    the reworded office evidence and trade references, audited accounts
+    (Engineering);
+  - dropped: the conflict-of-interest question (round 1), the government
+    supplier registration, IBAN (round 1).
+- **Most of these are PSI comments already in the bank.** The rest are the
+  team's own edits, which no comment states: run 26 → team final records them.
+- **A comment that was off for a missing screenshot can be completed.**
+  Version 3's "Add this question to all the categories in the financial
+  performance section" is the 30-day credit question in the team's final.
+
+190 tests pass (9 new), the 5 import contracts are kept, and the contract is
+up to date.
+
+**Next, D4, the draft builder:**
+- copy the matched source (`plan.from_sheet`);
+- apply the job's comments in full, through abilities that name no client
+  (add, remove or reword a question, set marks, set a field, limit Applies
+  To). The model reads each comment, anonymised, and returns which
+  abilities to use and where;
+- run the checker;
+- every change gets a reason (the comment) and a source.
+
+The yardstick: PSI's draft, built this way with the 50 comments, measured
+against the team's final.

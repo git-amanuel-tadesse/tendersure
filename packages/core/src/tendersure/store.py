@@ -358,17 +358,17 @@ class BankStore:
 
     def load_sheets(self, client: Optional[str] = None) -> List[Sheet]:
         q = ("SELECT s.name, s.file_hash, s.source_file, s.title, s.code, s.description, s.client, s.header_row, "
-             "s.n_columns, s.misplaced_labels, s.country, f.standing, f.round FROM sheets s "
+             "s.n_columns, s.misplaced_labels, s.country, s.grade, f.standing, f.round FROM sheets s "
              "LEFT JOIN files f ON f.hash = s.file_hash" + (" WHERE s.client=?" if client else "") +
              " ORDER BY s.source_file, s.rowid")
         groups = self._groups()
         out = []
-        for (name, fh, src, title, code, desc, cl, hdr, ncol, mis, country, standing, rnd) in \
+        for (name, fh, src, title, code, desc, cl, hdr, ncol, mis, country, grade, standing, rnd) in \
                 self.db.execute(q, (client,) if client else ()).fetchall():
             s = Sheet(source_file=src, name=name, title=title, code=code, description=desc, client=cl,
                       header_row=hdr, n_columns=ncol, misplaced_labels=json.loads(mis or "[]"))
             s.source_hash = fh
-            s.country, s.standing, s.round = country, standing, rnd
+            s.country, s.standing, s.round, s.grade = country, standing, rnd, grade
             s.group = self._group(groups, cl, rnd, code)
             s.rows = [Row(**json.loads(d)) for (d,) in
                       self.db.execute("SELECT data FROM rows WHERE sheet=? ORDER BY idx", (name,))]
