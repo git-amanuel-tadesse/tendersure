@@ -11,7 +11,8 @@ where each one landed. A comment holds:
     question's wording, never by a row number (rows move when sheets are edited);
   - pattern (it reaches every matching place, and is offered to later jobs) or specific (the place it
     points at, this job only);
-  - on or off, and the round it came from ("Version 2").
+  - on or off, and the round it came from ("Version 2");
+  - what it is about: the criteria workbook, the category list, or both.
 
 Comments live in the bank file (table `comments`): they are client data, never in git.
 """
@@ -27,11 +28,13 @@ from typing import Iterable, List, Optional
 from ..paths import current
 
 KINDS = ("pattern", "specific")
+ABOUT = ("criteria", "list", "")          # "": both
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS comments (
     id TEXT PRIMARY KEY, text TEXT NOT NULL, said_by TEXT, written_by TEXT, said_at TEXT, added_at TEXT,
-    client TEXT, job TEXT, pin TEXT, kind TEXT, is_on INTEGER, origin TEXT, note TEXT, position INTEGER);
+    client TEXT, job TEXT, pin TEXT, kind TEXT, is_on INTEGER, origin TEXT, note TEXT, position INTEGER,
+    about TEXT DEFAULT '');
 CREATE INDEX IF NOT EXISTS comments_client ON comments(client);
 """
 
@@ -46,7 +49,7 @@ class Pin:
 @dataclass
 class Comment:
     text: str
-    said_by: str = "team"                 # the client ("PSI") or a team member
+    said_by: str = "team"                 # the client (its code) or a team member
     written_by: str = ""                  # who typed it in
     said_at: Optional[str] = None         # when it was said (YYYY-MM-DD, as known)
     client: Optional[str] = None          # none: every client (the team's template rules)
@@ -56,6 +59,7 @@ class Comment:
     on: bool = True
     origin: str = ""                      # the round or document it came from, e.g. "Version 2"
     note: str = ""                        # the team's note on it (e.g. "the screenshot it showed is missing")
+    about: str = ""                       # criteria | list | "" (both)
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:10])
     added_at: str = field(default_factory=lambda: time.strftime("%Y-%m-%d %H:%M:%S"))
 
@@ -65,6 +69,8 @@ class Comment:
             raise ValueError("a comment needs its words")
         if self.kind not in KINDS:
             raise ValueError(f"kind '{self.kind}': pattern or specific")
+        if self.about not in ABOUT:
+            raise ValueError(f"about '{self.about}': criteria, list, or empty for both")
         if self.kind == "specific" and not self.job:
             raise ValueError("a specific comment belongs to one job: give the job")
         if self.client:
@@ -78,13 +84,17 @@ class CommentStore:
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
         self.db = sqlite3.connect(self.path)
         self.db.executescript(SCHEMA)
+        if "about" not in {r[1] for r in self.db.execute("PRAGMA table_info(comments)")}:
+            self.db.execute("ALTER TABLE comments ADD COLUMN about TEXT DEFAULT ''")
+            self.db.commit()
 
     def add(self, c: Comment) -> Comment:
         c.check()
         n = self.db.execute("SELECT COALESCE(MAX(position), 0) + 1 FROM comments").fetchone()[0]
-        self.db.execute("INSERT INTO comments VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        self.db.execute(f"INSERT INTO comments ({_COLS}, position) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                         (c.id, c.text, c.said_by, c.written_by, c.said_at, c.added_at, c.client, c.job,
-                         json.dumps(asdict(c.pin)) if c.pin else None, c.kind, int(c.on), c.origin, c.note, n))
+                         json.dumps(asdict(c.pin)) if c.pin else None, c.kind, int(c.on), c.origin, c.note,
+                         c.about, n))
         self.db.commit()
         return c
 
@@ -111,9 +121,10 @@ class CommentStore:
                 setattr(c, k, Pin(**v) if k == "pin" and isinstance(v, dict) else v)
         c.check()
         self.db.execute("UPDATE comments SET text=?, said_by=?, written_by=?, said_at=?, client=?, job=?, pin=?, "
-                        "kind=?, is_on=?, origin=?, note=? WHERE id=?",
+                        "kind=?, is_on=?, origin=?, note=?, about=? WHERE id=?",
                         (c.text, c.said_by, c.written_by, c.said_at, c.client, c.job,
-                         json.dumps(asdict(c.pin)) if c.pin else None, c.kind, int(c.on), c.origin, c.note, cid))
+                         json.dumps(asdict(c.pin)) if c.pin else None, c.kind, int(c.on), c.origin, c.note,
+                         c.about, cid))
         self.db.commit()
         return c
 
@@ -126,22 +137,23 @@ class CommentStore:
     def all(self) -> List[Comment]:
         return [_comment(r) for r in self.db.execute(f"SELECT {_COLS} FROM comments ORDER BY position")]
 
-    def for_job(self, client: Optional[str], job: Optional[str]) -> List[Comment]:
-        """What a build applies: the comments that are on, for every client or for this client, and the
-        specific ones of this job - in the order they were added."""
+    def for_job(self, client: Optional[str], job: Optional[str], about: str = "criteria") -> List[Comment]:
+        """What a build applies: the comments that are on, about this deliverable (or both), for every
+        client or for this client, and the specific ones of this job - in the order they were added."""
         client = (client or "").upper()
         return [c for c in self.all() if c.on and (c.client in (None, "", client)) and
-                (c.kind == "pattern" or c.job == job)]
+                (c.kind == "pattern" or c.job == job) and c.about in ("", about)]
 
 
-_COLS = "id, text, said_by, written_by, said_at, added_at, client, job, pin, kind, is_on, origin, note"
+_COLS = "id, text, said_by, written_by, said_at, added_at, client, job, pin, kind, is_on, origin, note, about"
 
 
 def _comment(row) -> Comment:
-    cid, text, said_by, written_by, said_at, added_at, client, job, pin, kind, on, origin, note = row
+    cid, text, said_by, written_by, said_at, added_at, client, job, pin, kind, on, origin, note, about = row
     return Comment(text=text, said_by=said_by or "", written_by=written_by or "", said_at=said_at,
                    client=client or None, job=job or None, pin=Pin(**json.loads(pin)) if pin else None,
-                   kind=kind, on=bool(on), origin=origin or "", note=note or "", id=cid, added_at=added_at)
+                   kind=kind, on=bool(on), origin=origin or "", note=note or "", about=about or "", id=cid,
+                   added_at=added_at)
 
 
 def read_jsonl(path: str) -> List[Comment]:

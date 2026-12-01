@@ -14,6 +14,8 @@ from ..paths import Paths, current, use
 from ..previous import Previous
 from ..privacy import PrivacyError
 from .categories import CategoriesResult, ENGINES, extract as extract_categories
+from .agent import (agent_draft_tabs, agent_export, agent_message, agent_sheet, agent_start, agent_state, agent_undo,
+                    list_approve, list_message, list_start, list_state, list_undo, list_version)
 from .check import CheckResult, check, preview_sheet
 from .comments import (KINDS, Comment, Pin, add_comment, change_comment, comments_for_job, import_comments,
                        list_comments, remove_comment)
@@ -33,6 +35,8 @@ __all__ = [
     "extract_categories", "CategoriesResult", "ENGINES",
     "draft_tabs", "read_draft", "read_previous",
     "check", "CheckResult", "preview_sheet",
+    "agent_state", "agent_draft_tabs", "agent_start", "agent_message", "agent_undo", "agent_sheet", "agent_export",
+    "list_state", "list_start", "list_message", "list_undo", "list_approve", "list_version",
     "KINDS", "Comment", "Pin", "add_comment", "list_comments", "change_comment", "remove_comment",
     "import_comments", "comments_for_job",
 ]

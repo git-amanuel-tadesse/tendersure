@@ -362,13 +362,17 @@ class BankStore:
              "LEFT JOIN files f ON f.hash = s.file_hash" + (" WHERE s.client=?" if client else "") +
              " ORDER BY s.source_file, s.rowid")
         groups = self._groups()
+        countries = {r.code: r.country for r in client_records(self.path) if r.country}
         out = []
         for (name, fh, src, title, code, desc, cl, hdr, ncol, mis, country, grade, standing, rnd) in \
                 self.db.execute(q, (client,) if client else ()).fetchall():
             s = Sheet(source_file=src, name=name, title=title, code=code, description=desc, client=cl,
                       header_row=hdr, n_columns=ncol, misplaced_labels=json.loads(mis or "[]"))
             s.source_hash = fh
-            s.country, s.standing, s.round, s.grade = country, standing, rnd, grade
+            suffix = f" [{os.path.splitext(src or '')[0]}]"
+            s.tab = name[:-len(suffix)] if name.endswith(suffix) else None    # the worksheet's own name
+            # a code naming no country (NRC_2027_28_030): the client's record says where it works
+            s.country, s.standing, s.round, s.grade = country or countries.get(cl or ""), standing, rnd, grade
             s.group = self._group(groups, cl, rnd, code)
             s.rows = [Row(**json.loads(d)) for (d,) in
                       self.db.execute("SELECT data FROM rows WHERE sheet=? ORDER BY idx", (name,))]

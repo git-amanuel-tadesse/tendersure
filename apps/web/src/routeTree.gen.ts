@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BankRouteImport } from './routes/bank'
 import { Route as ExercisesExerciseIdRouteImport } from './routes/exercises.$exerciseId'
 import { Route as ExercisesExerciseIdIndexRouteImport } from './routes/exercises.$exerciseId.index'
+import { Route as ExercisesExerciseIdCriteriaRouteImport } from './routes/exercises.$exerciseId.criteria'
 import { Route as ExercisesExerciseIdFilesRouteImport } from './routes/exercises.$exerciseId.files'
 import { Route as ExercisesExerciseIdRefineRouteImport } from './routes/exercises.$exerciseId.refine'
 
@@ -37,6 +38,12 @@ const ExercisesExerciseIdIndexRoute =
     path: '/',
     getParentRoute: () => ExercisesExerciseIdRoute,
   } as any)
+const ExercisesExerciseIdCriteriaRoute =
+  ExercisesExerciseIdCriteriaRouteImport.update({
+    id: '/criteria',
+    path: '/criteria',
+    getParentRoute: () => ExercisesExerciseIdRoute,
+  } as any)
 const ExercisesExerciseIdFilesRoute =
   ExercisesExerciseIdFilesRouteImport.update({
     id: '/files',
@@ -54,6 +61,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bank': typeof BankRoute
   '/exercises/$exerciseId': typeof ExercisesExerciseIdRouteWithChildren
+  '/exercises/$exerciseId/criteria': typeof ExercisesExerciseIdCriteriaRoute
   '/exercises/$exerciseId/files': typeof ExercisesExerciseIdFilesRoute
   '/exercises/$exerciseId/refine': typeof ExercisesExerciseIdRefineRoute
   '/exercises/$exerciseId/': typeof ExercisesExerciseIdIndexRoute
@@ -61,6 +69,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bank': typeof BankRoute
+  '/exercises/$exerciseId/criteria': typeof ExercisesExerciseIdCriteriaRoute
   '/exercises/$exerciseId/files': typeof ExercisesExerciseIdFilesRoute
   '/exercises/$exerciseId/refine': typeof ExercisesExerciseIdRefineRoute
   '/exercises/$exerciseId': typeof ExercisesExerciseIdIndexRoute
@@ -70,6 +79,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/bank': typeof BankRoute
   '/exercises/$exerciseId': typeof ExercisesExerciseIdRouteWithChildren
+  '/exercises/$exerciseId/criteria': typeof ExercisesExerciseIdCriteriaRoute
   '/exercises/$exerciseId/files': typeof ExercisesExerciseIdFilesRoute
   '/exercises/$exerciseId/refine': typeof ExercisesExerciseIdRefineRoute
   '/exercises/$exerciseId/': typeof ExercisesExerciseIdIndexRoute
@@ -80,6 +90,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bank'
     | '/exercises/$exerciseId'
+    | '/exercises/$exerciseId/criteria'
     | '/exercises/$exerciseId/files'
     | '/exercises/$exerciseId/refine'
     | '/exercises/$exerciseId/'
@@ -87,6 +98,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/bank'
+    | '/exercises/$exerciseId/criteria'
     | '/exercises/$exerciseId/files'
     | '/exercises/$exerciseId/refine'
     | '/exercises/$exerciseId'
@@ -95,6 +107,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bank'
     | '/exercises/$exerciseId'
+    | '/exercises/$exerciseId/criteria'
     | '/exercises/$exerciseId/files'
     | '/exercises/$exerciseId/refine'
     | '/exercises/$exerciseId/'
@@ -136,6 +149,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExercisesExerciseIdIndexRouteImport
       parentRoute: typeof ExercisesExerciseIdRoute
     }
+    '/exercises/$exerciseId/criteria': {
+      id: '/exercises/$exerciseId/criteria'
+      path: '/criteria'
+      fullPath: '/exercises/$exerciseId/criteria'
+      preLoaderRoute: typeof ExercisesExerciseIdCriteriaRouteImport
+      parentRoute: typeof ExercisesExerciseIdRoute
+    }
     '/exercises/$exerciseId/files': {
       id: '/exercises/$exerciseId/files'
       path: '/files'
@@ -154,12 +174,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface ExercisesExerciseIdRouteChildren {
+  ExercisesExerciseIdCriteriaRoute: typeof ExercisesExerciseIdCriteriaRoute
   ExercisesExerciseIdFilesRoute: typeof ExercisesExerciseIdFilesRoute
   ExercisesExerciseIdRefineRoute: typeof ExercisesExerciseIdRefineRoute
   ExercisesExerciseIdIndexRoute: typeof ExercisesExerciseIdIndexRoute
 }
 
 const ExercisesExerciseIdRouteChildren: ExercisesExerciseIdRouteChildren = {
+  ExercisesExerciseIdCriteriaRoute: ExercisesExerciseIdCriteriaRoute,
   ExercisesExerciseIdFilesRoute: ExercisesExerciseIdFilesRoute,
   ExercisesExerciseIdRefineRoute: ExercisesExerciseIdRefineRoute,
   ExercisesExerciseIdIndexRoute: ExercisesExerciseIdIndexRoute,

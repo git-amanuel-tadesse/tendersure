@@ -142,7 +142,8 @@ class Writer:
             tpl_wb = self._template(plan.skeleton.sheet)
             if i == 0 and tpl_wb.loaded_theme:
                 wb.loaded_theme = tpl_wb.loaded_theme
-            self._write_sheet(wb, plan, tpl_wb[plan.skeleton.sheet.name])
+            src = plan.skeleton.sheet
+            self._write_sheet(wb, plan, tpl_wb[src.tab or src.name])
         wb.save(out_path)
         return out_path
 

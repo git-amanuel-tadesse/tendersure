@@ -104,7 +104,8 @@ def cmd_comments_list(a):
     for c in flows.list_comments(a.client, a.bank):
         where = (c.client or "every client") + (f", job {c.job}" if c.job else "") + \
             (f", {c.pin.sheet}" + (f" / {c.pin.question}" if c.pin.question else "") if c.pin else "")
-        print(f"{c.id}  {'on ' if c.on else 'off'}  {c.kind:8}  {where}  [{c.said_by}{', ' + c.origin if c.origin else ''}]")
+        print(f"{c.id}  {'on ' if c.on else 'off'}  {c.kind:8}  {c.about or 'both':8}  {where}  "
+              f"[{c.said_by}{', ' + c.origin if c.origin else ''}]")
         print(f"    {c.text}")
 
 
@@ -112,7 +113,8 @@ def cmd_comments_add(a):
     pin = flows.Pin(a.sheet, a.question) if a.sheet else None
     c = flows.add_comment(flows.Comment(a.text, said_by=a.said_by, written_by=a.written_by or "", said_at=a.said_at,
                                         client=a.client, job=a.job, pin=pin,
-                                        kind="specific" if a.specific else "pattern", origin=a.origin or ""), a.bank)
+                                        kind="specific" if a.specific else "pattern", origin=a.origin or "",
+                                        about=a.about), a.bank)
     print(f"comment {c.id} added")
 
 
@@ -204,7 +206,7 @@ def main(argv=None):
     p.add_argument("--out", help="the report workbook (default reports/<name>_check.xlsx)")
     p.set_defaults(fn=cmd_check)
 
-    p = sub.add_parser("comments", help="comments stored as content: what each build applies")
+    p = sub.add_parser("comments", help="comments stored as content: what the team asked, in its words")
     com = p.add_subparsers(dest="what", required=True)
     q = com.add_parser("list", help="every comment, or a client's and those for every client")
     q.add_argument("--client")
@@ -220,6 +222,8 @@ def main(argv=None):
     q.add_argument("--sheet", help="pin it to a sheet, by its code")
     q.add_argument("--question", help="and to a question, by its wording")
     q.add_argument("--origin", help="the round or document it came from")
+    q.add_argument("--about", choices=["criteria", "list", ""], default="",
+                   help="the deliverable it is about (default: both)")
     q.set_defaults(fn=cmd_comments_add)
     q = com.add_parser("import", help="add comments typed once, one JSON object per line")
     q.add_argument("file")

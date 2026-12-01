@@ -420,3 +420,41 @@ def from_sheet(source: Match, target: Target) -> Plan:
     plan.marks_source = {key: sk.name for key in plan.section_marks()}
     plan.findings = validate_sheet(to_sheet(plan))
     return plan
+
+
+# --- a plan kept on disk (a draft's versions) --------------------------------------------------------------
+
+def plan_to_dict(plan: Plan) -> dict:
+    """What a plan needs to be built again: its target, the bank sheet it was copied from (by its bank name;
+    the writer takes the client's styling from it), every row with where it came from and why it changed,
+    and the sections whose marks were set on purpose."""
+    from dataclasses import asdict
+    return {
+        "target": asdict(plan.target),
+        "skeleton": {"sheet": plan.skeleton.sheet.name, "score": plan.skeleton.score,
+                     "text_score": plan.skeleton.text_score, "reasons": list(plan.skeleton.reasons)},
+        "rows": [{"kind": p.kind, "row": asdict(p.row) if p.row else None, "origin": p.origin, "source": p.source,
+                  "notes": list(p.notes), "section_label": p.section_label, "client": p.client,
+                  "weight_hint": p.weight_hint, "scores_hint": p.scores_hint} for p in plan.rows],
+        "n_columns": plan.n_columns,
+        "notes": list(plan.notes),
+        "marks_source": dict(plan.marks_source),
+        "fixed_sections": sorted(plan.fixed_sections),
+    }
+
+
+def plan_from_dict(d: dict, sheets: Dict[str, Sheet]) -> Plan:
+    """`sheets`: the bank's, by name; the plan's source must be among them."""
+    sk = d["skeleton"]
+    if sk["sheet"] not in sheets:
+        raise KeyError(f"the bank no longer holds {sk['sheet']}, the sheet {d['target']['code']} was copied from")
+    source = Match(sheets[sk["sheet"]], sk["score"], sk["text_score"], list(sk.get("reasons") or []))
+    rows = [PlannedRow(kind=r["kind"], row=Row(**r["row"]) if r["row"] else None, origin=r["origin"],
+                       source=r["source"], notes=list(r["notes"]), section_label=r["section_label"],
+                       client=r["client"], weight_hint=r["weight_hint"], scores_hint=r["scores_hint"])
+            for r in d["rows"]]
+    plan = Plan(target=Target(**d["target"]), skeleton=source, matches=[source], rows=rows,
+                n_columns=d["n_columns"], notes=list(d["notes"]), marks_source=dict(d["marks_source"]))
+    plan.fixed_sections = set(d["fixed_sections"])
+    plan.findings = validate_sheet(to_sheet(plan))
+    return plan

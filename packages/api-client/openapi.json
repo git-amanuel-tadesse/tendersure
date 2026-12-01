@@ -1,6 +1,145 @@
 {
   "components": {
     "schemas": {
+      "AgentState": {
+        "properties": {
+          "client": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Client"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "the meeting draft the first version came from",
+            "title": "Draft"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageOut"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/SheetSummary"
+            },
+            "title": "Sheets",
+            "type": "array"
+          },
+          "started": {
+            "title": "Started",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "versions": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "started",
+          "version",
+          "versions",
+          "messages",
+          "sheets"
+        ],
+        "title": "AgentState",
+        "type": "object"
+      },
+      "ApproveIn": {
+        "properties": {
+          "round": {
+            "description": "the round the list is for, e.g. 2027-2028",
+            "title": "Round",
+            "type": "string"
+          }
+        },
+        "required": [
+          "round"
+        ],
+        "title": "ApproveIn",
+        "type": "object"
+      },
+      "ApproveOut": {
+        "properties": {
+          "categories": {
+            "title": "Categories",
+            "type": "integer"
+          },
+          "list": {
+            "title": "List",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "workbook": {
+            "description": "the list as written, in the exercise's files",
+            "title": "Workbook",
+            "type": "string"
+          }
+        },
+        "required": [
+          "list",
+          "version",
+          "categories",
+          "workbook"
+        ],
+        "title": "ApproveOut",
+        "type": "object"
+      },
+      "Approved": {
+        "properties": {
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "list": {
+            "description": "the approved list's id in the bank",
+            "title": "List",
+            "type": "integer"
+          },
+          "round": {
+            "title": "Round",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "list",
+          "round",
+          "file"
+        ],
+        "title": "Approved",
+        "type": "object"
+      },
       "BankClient": {
         "properties": {
           "aliases": {
@@ -379,6 +518,46 @@
         "title": "Brief",
         "type": "object"
       },
+      "ChangeOut": {
+        "properties": {
+          "because": {
+            "description": "the message it answered, or 'body'",
+            "title": "Because",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "what": {
+            "description": "removed, reworded, added, set, moved, fixed, named, marks, source",
+            "title": "What",
+            "type": "string"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet",
+          "what",
+          "question",
+          "detail",
+          "because"
+        ],
+        "title": "ChangeOut",
+        "type": "object"
+      },
       "CheckIn": {
         "properties": {
           "against": {
@@ -499,6 +678,23 @@
       },
       "CommentChange": {
         "properties": {
+          "about": {
+            "anyOf": [
+              {
+                "enum": [
+                  "criteria",
+                  "list",
+                  ""
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "About"
+          },
           "client": {
             "anyOf": [
               {
@@ -628,6 +824,16 @@
       },
       "CommentIn": {
         "properties": {
+          "about": {
+            "default": "",
+            "enum": [
+              "criteria",
+              "list",
+              ""
+            ],
+            "title": "About",
+            "type": "string"
+          },
           "client": {
             "anyOf": [
               {
@@ -738,6 +944,16 @@
       },
       "CommentOut": {
         "properties": {
+          "about": {
+            "description": "the deliverable it is about; empty: both",
+            "enum": [
+              "criteria",
+              "list",
+              ""
+            ],
+            "title": "About",
+            "type": "string"
+          },
           "added_at": {
             "title": "Added At",
             "type": "string"
@@ -840,7 +1056,8 @@
           "kind",
           "on",
           "origin",
-          "note"
+          "note",
+          "about"
         ],
         "title": "CommentOut",
         "type": "object"
@@ -974,6 +1191,79 @@
           "drafts"
         ],
         "title": "DraftState",
+        "type": "object"
+      },
+      "DraftTabs": {
+        "properties": {
+          "draft": {
+            "title": "Draft",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/TabChoiceOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "list": {
+            "description": "the category list the groups come from",
+            "title": "List",
+            "type": "integer"
+          },
+          "tabs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tabs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "draft",
+          "list",
+          "tabs",
+          "groups"
+        ],
+        "title": "DraftTabs",
+        "type": "object"
+      },
+      "DraftTabsIn": {
+        "properties": {
+          "draft": {
+            "description": "the meeting draft, a file of the exercise (uploads/...)",
+            "title": "Draft",
+            "type": "string"
+          },
+          "list_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "List Id"
+          },
+          "round": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Round"
+          }
+        },
+        "required": [
+          "draft"
+        ],
+        "title": "DraftTabsIn",
         "type": "object"
       },
       "Exercise": {
@@ -1358,6 +1648,64 @@
         "title": "ListForm",
         "type": "object"
       },
+      "ListItemOut": {
+        "properties": {
+          "changed": {
+            "default": false,
+            "description": "the last reply changed it",
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "codes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Codes",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Group"
+          },
+          "id": {
+            "description": "its number in this version",
+            "title": "Id",
+            "type": "string"
+          },
+          "individual": {
+            "default": false,
+            "title": "Individual",
+            "type": "boolean"
+          },
+          "sub_categories": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Sub Categories",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "description"
+        ],
+        "title": "ListItemOut",
+        "type": "object"
+      },
       "ListItems": {
         "properties": {
           "items": {
@@ -1372,6 +1720,24 @@
           "items"
         ],
         "title": "ListItems",
+        "type": "object"
+      },
+      "ListMessageIn": {
+        "properties": {
+          "author": {
+            "default": "",
+            "title": "Author",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "ListMessageIn",
         "type": "object"
       },
       "ListSourceIn": {
@@ -1434,6 +1800,109 @@
         "title": "ListSourceIn",
         "type": "object"
       },
+      "ListStartIn": {
+        "properties": {
+          "author": {
+            "default": "",
+            "title": "Author",
+            "type": "string"
+          },
+          "message": {
+            "default": "",
+            "description": "what the team wants from the client's draft: worked on right away",
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "title": "ListStartIn",
+        "type": "object"
+      },
+      "ListState": {
+        "properties": {
+          "approved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Approved"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "client": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Client"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "the client's draft it started from",
+            "title": "File"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ListItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageOut"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "started": {
+            "title": "Started",
+            "type": "boolean"
+          },
+          "tabs": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tabs",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "versions": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "started",
+          "version",
+          "versions",
+          "messages",
+          "items"
+        ],
+        "title": "ListState",
+        "type": "object"
+      },
       "ListTabs": {
         "properties": {
           "tabs": {
@@ -1449,6 +1918,131 @@
           "tabs"
         ],
         "title": "ListTabs",
+        "type": "object"
+      },
+      "ListVersion": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ListItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "items"
+        ],
+        "title": "ListVersion",
+        "type": "object"
+      },
+      "MessageIn": {
+        "properties": {
+          "author": {
+            "default": "",
+            "description": "who is writing (the app has one team login)",
+            "title": "Author",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "MessageIn",
+        "type": "object"
+      },
+      "MessageOut": {
+        "properties": {
+          "answers": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "the team message this one answers (a reply, or a note that it could not be answered)",
+            "title": "Answers"
+          },
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "author": {
+            "default": "",
+            "title": "Author",
+            "type": "string"
+          },
+          "changes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "error": {
+            "default": false,
+            "title": "Error",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "team",
+              "agent",
+              "system"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "steps": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "role",
+          "text",
+          "version"
+        ],
+        "title": "MessageOut",
         "type": "object"
       },
       "ModelStatus": {
@@ -1554,6 +2148,257 @@
         "title": "RefineState",
         "type": "object"
       },
+      "RowOut": {
+        "properties": {
+          "acronym": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Acronym"
+          },
+          "answer_type": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Answer Type"
+          },
+          "applies_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Applies To"
+          },
+          "archive_short_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Archive Short Name"
+          },
+          "attachment": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Attachment"
+          },
+          "changed": {
+            "default": false,
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "compliance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Compliance"
+          },
+          "compliance_attach": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Compliance Attach"
+          },
+          "criteria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Criteria"
+          },
+          "eligibility": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Eligibility"
+          },
+          "gate_question": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Gate Question"
+          },
+          "kind": {
+            "enum": [
+              "question",
+              "subtotal",
+              "total"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mandatory": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mandatory"
+          },
+          "marks": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Marks"
+          },
+          "option_scores": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Option Scores"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Options"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Section"
+          },
+          "section_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Section Key"
+          },
+          "sub_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sub Section"
+          },
+          "system": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "System"
+          },
+          "verify_against": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Verify Against"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "RowOut",
+        "type": "object"
+      },
       "Settings": {
         "properties": {
           "home": {
@@ -1575,6 +2420,110 @@
           "model"
         ],
         "title": "Settings",
+        "type": "object"
+      },
+      "SheetOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Group"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "description",
+          "source",
+          "total",
+          "rows"
+        ],
+        "title": "SheetOut",
+        "type": "object"
+      },
+      "SheetSummary": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "findings": {
+            "title": "Findings",
+            "type": "integer"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Group"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "source": {
+            "description": "the past sheet it was copied from, and why",
+            "title": "Source",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "number",
+          "description",
+          "source",
+          "questions",
+          "total",
+          "findings"
+        ],
+        "title": "SheetSummary",
         "type": "object"
       },
       "SourceIn": {
@@ -1636,6 +2585,94 @@
         "title": "SourceIn",
         "type": "object"
       },
+      "StartIn": {
+        "properties": {
+          "author": {
+            "default": "",
+            "title": "Author",
+            "type": "string"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "the meeting draft, a file of the exercise (uploads/...); none: start from past work in the bank",
+            "title": "Draft"
+          },
+          "list_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "draft this category list from the bank instead",
+            "title": "List Id"
+          },
+          "message": {
+            "default": "",
+            "description": "what the team wants from the draft: the agent works on it right away",
+            "title": "Message",
+            "type": "string"
+          },
+          "round": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "the round whose approved category list is drafted; none: the latest",
+            "title": "Round"
+          },
+          "tabs": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "description": "group -> the draft's tab for it; groups left out take the proposed tab",
+            "title": "Tabs",
+            "type": "object"
+          }
+        },
+        "title": "StartIn",
+        "type": "object"
+      },
+      "StepOut": {
+        "properties": {
+          "args": {
+            "title": "Args",
+            "type": "string"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "args",
+          "result"
+        ],
+        "title": "StepOut",
+        "type": "object"
+      },
       "StoredFile": {
         "properties": {
           "modified": {
@@ -1658,6 +2695,52 @@
           "modified"
         ],
         "title": "StoredFile",
+        "type": "object"
+      },
+      "TabChoiceOut": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "others": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Others",
+            "type": "array"
+          },
+          "sure": {
+            "description": "false: another tab is as close; the team should check",
+            "title": "Sure",
+            "type": "boolean"
+          },
+          "tab": {
+            "description": "the tab proposed for the group",
+            "title": "Tab",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group",
+          "categories",
+          "tab",
+          "sure",
+          "why",
+          "others"
+        ],
+        "title": "TabChoiceOut",
         "type": "object"
       },
       "Upload": {
@@ -2280,6 +3363,22 @@
               "description": "with client: what a build of this job applies",
               "title": "Job"
             }
+          },
+          {
+            "description": "with job: the deliverable built",
+            "in": "query",
+            "name": "about",
+            "required": false,
+            "schema": {
+              "default": "criteria",
+              "description": "with job: the deliverable built",
+              "enum": [
+                "criteria",
+                "list"
+              ],
+              "title": "About",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2562,6 +3661,360 @@
         ]
       }
     },
+    "/api/exercises/{exercise_id}/agent": {
+      "get": {
+        "operationId": "agent_state_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/exercises/{exercise_id}/agent/draft-tabs": {
+      "post": {
+        "description": "checked by the team) before the draft starts.",
+        "operationId": "agent_draft_tabs_draft_tabs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftTabsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftTabs"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "The meeting draft's tabs, and the tab proposed for each group of the category list (sure, or to be",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/exercises/{exercise_id}/agent/export": {
+      "post": {
+        "operationId": "agent_export_export_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "The current version as the upload workbook, checked; it lands in the exercise's builds/ folder.",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/exercises/{exercise_id}/agent/message": {
+      "post": {
+        "operationId": "agent_message_message_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "A message for the agent, as a job: its lines are the agent's steps; its result the reply.",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/exercises/{exercise_id}/agent/sheets/{code}": {
+      "get": {
+        "operationId": "agent_sheet_sheets__code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/exercises/{exercise_id}/agent/start": {
+      "post": {
+        "description": "work; then the agent works on the team's message. Starting again keeps the conversation and adds a<br/>version.",
+        "operationId": "agent_start_start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Start (or start again) the draft: from the meeting draft, each group taking its tab, or from past",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/exercises/{exercise_id}/agent/undo": {
+      "post": {
+        "operationId": "agent_undo_undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Back to the version before the last reply.",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
     "/api/exercises/{exercise_id}/brief": {
       "get": {
         "operationId": "exercises_get_brief__exercise_id__brief_get",
@@ -2809,6 +4262,313 @@
         "summary": "The file's bytes, as an attachment under its own name.",
         "tags": [
           "exercises"
+        ]
+      }
+    },
+    "/api/exercises/{exercise_id}/list": {
+      "get": {
+        "operationId": "list_state_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "tags": [
+          "list"
+        ]
+      }
+    },
+    "/api/exercises/{exercise_id}/list/approve": {
+      "post": {
+        "operationId": "list_approve_approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApproveOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "The client approved the list: the current version goes to the bank as its approved list for the round.",
+        "tags": [
+          "list"
+        ]
+      }
+    },
+    "/api/exercises/{exercise_id}/list/message": {
+      "post": {
+        "operationId": "list_message_message_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListMessageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "tags": [
+          "list"
+        ]
+      }
+    },
+    "/api/exercises/{exercise_id}/list/start": {
+      "post": {
+        "description": "team's message.",
+        "operationId": "list_start_start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Start (or start again) the list from the client's draft as read on this page, then work on the",
+        "tags": [
+          "list"
+        ]
+      }
+    },
+    "/api/exercises/{exercise_id}/list/undo": {
+      "post": {
+        "operationId": "list_undo_undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "tags": [
+          "list"
+        ]
+      }
+    },
+    "/api/exercises/{exercise_id}/list/versions/{version}": {
+      "get": {
+        "operationId": "list_version_versions__int_version__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListVersion"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValidationErrorModel"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "One version of the list as it stood; `changed` marks what the reply that made it changed.",
+        "tags": [
+          "list"
         ]
       }
     },
@@ -3103,6 +4863,12 @@
     },
     {
       "name": "check"
+    },
+    {
+      "name": "agent"
+    },
+    {
+      "name": "list"
     },
     {
       "name": "comments"

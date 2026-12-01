@@ -497,14 +497,387 @@ are in `reports/`):
 190 tests pass (9 new), the 5 import contracts are kept, and the contract is
 up to date.
 
-**Next, D4, the draft builder:**
-- copy the matched source (`plan.from_sheet`);
-- apply the job's comments in full, through abilities that name no client
-  (add, remove or reword a question, set marks, set a field, limit Applies
-  To). The model reads each comment, anonymised, and returns which
-  abilities to use and where;
-- run the checker;
-- every change gets a reason (the comment) and a source.
+**D4, the draft builder** (`tendersure.brain.build`, 2026-12-01).
+- **A build is a pure function** of the bank, the job's category list (the
+  client's approved list for the round) and the comments that are on.
+  Undoing a comment means switching it off and building again.
+- **Steps:**
+  1. copy the matcher's best sheet for every category;
+  2. another client's name in a copied question becomes this client's;
+  3. the model reads each comment beside the job's categories (with the
+     sheet each was copied from) and the draft's distinct questions (Q1, Q2…);
+  4. it answers with operations from a fixed list, and the code applies them
+     across the job;
+  5. the fixers run;
+  6. a sheet off 100 is rebalanced over the sections no comment set;
+  7. the checker runs on the written workbook.
+- **The abilities, none naming a client:**
+  - remove, reword, add, set (marks, answer type, options, flags, short
+    names, Gate Question, Applies To, Verify Against), move;
+  - fix: marks columns, upload flags, option scores, Eligibility flag,
+    acronyms, and short names taken from the same question in past work;
+    repeated acronyms in a sheet are numbered;
+  - source: copy some categories from another past sheet, chosen by country
+    or client;
+  - write: subtotals as sum formulas;
+  - done: nothing to change, because the build or the writer already does
+    it.
+- **When a comment can't be settled** (it is unclear, points at something
+  not in the text, or needs an ability that doesn't exist), the model returns
+  no operations and one question for the team. The comment is left out of the
+  build. Nothing is guessed.
+- **Every change records its comment** (or "body"). Where a comment landed is
+  counted from its changes. The record is written beside the workbook
+  (`<name>_build.json`): each sheet's source and its reason, each comment's
+  reading, landing and question, and every change.
+- **Each comment's reading is cached** per comment, draft and model, so
+  building again makes no model call.
+- **Where it is used:**
+  - the flow: `flows.build_draft`;
+  - the API: `POST /api/exercises/<id>/build`, a job whose workbook and
+    record land in `builds/`;
+  - the CLI: `tendersure build <client> --out … [--round] [--replay]`.
+- **A sheet whose code names no country** takes the country from its
+  client's record (NRC is recorded as KE).
 
-The yardstick: PSI's draft, built this way with the 50 comments, measured
-against the team's final.
+**PSI replayed through the whole loop** (`--replay`: PSI's own sheets never
+copied; 37 comments on; measured against the team's final with
+`samples/yardsticks/measure.py`):
+
+| | Team's questions present | Built questions kept | Same marks | Check errors |
+|---|---|---|---|---|
+| Copy only, no comments read | 87.0% | 87.2% | 93.2% | 4,976 |
+| With the 37 comments | 90.7% | 89.6% | 89.6% | 95 |
+| Run 26 (the old brain, these comments in code) | 94.6% | 94.0% | 87.8% | 0 |
+
+**What the comments did:**
+- 24 comments changed the draft;
+- 6 were already done by the build or the writer (merged blocks, wrap
+  text, the category list);
+- 7 came back as questions for the team, each fair: the cut-off Applies To
+  rule, the firms and individuals split, the equipment for category 73,
+  "not more than three" specs and "this", PSI's added Engineering
+  requirements, and the cut-off Agriculture text.
+
+The Kenyan sources of categories 010 and 054 were replaced by ERCS's
+sheets, and the conflict-of-interest question was removed from all 77.
+
+**What still separates the build from the team's final:**
+- **Mostly the team's own edits, which no comment states:**
+  - the trade-reference wording;
+  - "rent agreement *or* utility bill", where PSI said "and";
+  - completion letters split by kind of client;
+  - dropping the government supplier registration.
+
+  In the loop these are the team's prompts at review (D5).
+- **The 30-day credit question** is the content of Version 3's switched-off
+  "add this question" comment.
+- **Two comments touched the VAT question independently**, so some sheets
+  ask for VAT twice: comments are read against the copied draft, not one
+  after another.
+
+**Next:**
+- **D5, the prompt handler.** Prompts written at review are applied the same
+  way as comments, many at once, and reported where they landed.
+- **D6, the review.** The questions, the check's findings, and where each
+  comment landed.
+- **Then the job page**, prototyped in variants before it is built.
+
+**D4, checked against what the team actually typed** (2026-12-01).
+- **What the team typed.** 14 prompts were pulled from the live site
+  (6 briefs and 8 list comments, all signed `team` since the site has one
+  login), plus the rules typed there. The details are in
+  `samples/yardsticks/live/` (git-ignored). The requests fall into five
+  kinds:
+  - **Use a source:** "use the PSI criteria as the main way… the mark
+    should be the same as PSI", and "take Litigation and Sustainable
+    Procurement, questions and marks, from PSI".
+  - **A concrete edit:** "add the credit period for 30 days question with
+    2 marks", and "office evidence: 5 marks".
+  - **A limit:** "at most three technical questions per category unless it
+    lists its own".
+  - **The team's template, explained:** Kal's brief says the gate question
+    is set only on the organization type, and Applies To separates ID
+    (individuals) from Trade License (firms). It is the full text of the
+    template rule that was cut off.
+  - **Broad review or advice:** "check all categories for repetition,
+    mistakes and bias", "how would you better define category 31", "advise
+    which category these items belong to". The old system answered "unclear"
+    four times and the team kept rewording.
+- **What changed so the brain resolves these kinds:**
+  - **A broad request is decided, not bounced.** The model chooses the
+    edits as a procurement officer would, gives each a reason (`why`, shown
+    with every change), and the team undoes what it does not want. It asks
+    only when content is missing: a screenshot, an attachment, "this" with
+    nothing named, or cut-off text.
+  - **New abilities:**
+    - `limit` keeps at most n questions in a section, those named first;
+    - `source` with a section copies one section, its questions and marks,
+      from the closest fitting sheet, and no rebalance moves that section.
+  - **The model sees which categories accept individual consultants**,
+    from the list.
+  - **A comment says what it is about**: the criteria, the list, or both. A
+    criteria build never applies a list comment.
+  - **Fixed:** a bank sheet renamed to keep two workbooks' same-named tabs
+    apart is still written from its own tab.
+- **Stored as comments, word for word** (20; 16 on):
+  - Kal's brief, for every client;
+  - PSI's brief;
+  - the content PSI's Version 3 left out (the 30-day credit question, the
+    Agriculture text), as the team typed it in its rules;
+  - Amref's briefs and the four rules the team typed (the old brain's
+    "profile" suggestions were left out: step D7 offers PSI's comments
+    openly instead);
+  - the Amref and Kal list comments, about the list.
+
+  Repeated rewordings of the same request are kept, but off.
+- **Not yet run with the model.** The Gemini account's prepaid credit ran
+  out (HTTP 402); the build reported all 17 comments as not read, as it
+  should. Without them, Amref's 58 sheets are copied from ERCS (43) and PSI
+  (15). The team's brief is what should move them to PSI.
+
+## As built: the agent replaces the batch builder (2026-12-01)
+
+**Why.** The team asks the system the way it talks to a colleague, in turns.
+Some requests are broad ("check everything for repetition"), some follow on
+("no, keep 31 as it was"), and some point at a row. The batch builder read
+every stored comment once, into a fixed list of edits, without seeing the
+result, and nobody could follow up. The user also ruled that nothing may be
+hard-coded:
+- a brief typed for one job (Kal's) applies to that job only;
+- the AI's instructions may not quote any client's words.
+
+**Built:**
+- **`tendersure.brain.agent`: a conversation per job.**
+  - The draft starts as a copy, as before.
+  - Each team message is worked through step by step: the model answers
+    one step at a time with a tool and its arguments, sees the result, and
+    replies when done.
+  - **The tools** (all general):
+    - looking: `overview`, `find`, `read`, `past` (how past work asked it),
+      `sources` (the closest past sheets, with why), `remembered` (what was
+      kept before);
+    - changing: `edit` (remove, reword, add, set, move, limit, fix) and
+      `copy` (a sheet, or one section and its marks, from another source);
+    - `check`.
+  - **The instructions describe only** the platform's template, how to
+    work, and the tools:
+    - do the request in full, everywhere it reaches;
+    - decide broad requests and give reasons;
+    - ask one question only when content is missing;
+    - keep marks at 100.
+  - A message that changes the draft makes a new version; undo steps back
+    one, and starting again adds a version.
+  - Every change records the message it answers and the model's reason.
+  - If the model fails, nothing is saved and the conversation says why.
+- **What was kept before is offered, never applied.**
+  - The start note counts what is kept: for every client, and for this
+    client.
+  - `remembered` lists it, each item with where it came from.
+  - The agent applies one only when the team asks.
+  - Every team message is stored as a comment of its job.
+- **Saving the draft:** a plan is saved and loaded exactly
+  (`plan_to_dict`, `plan_from_dict`); the writer finds a source sheet by its
+  own tab name.
+- **Where it is used:**
+  - the flows: `agent_state`, `agent_start`, `agent_message`, `agent_undo`,
+    `agent_sheet`, `agent_export`;
+  - the API: `/api/exercises/<id>/agent` (state), `/start`, `/message` and
+    `/export` (jobs), `/undo`, `/sheets/<code>`;
+  - the web: the exercise's new first tab, **Criteria**. The conversation
+    (with the agent's live steps, the changes per sheet and their reasons,
+    undo, writing the workbook) sits beside the workbook (the sheet list
+    with totals and findings, the sheet's rows with the last reply's changes
+    marked; click a row or a sheet title to point the next message at it).
+- **Removed:** the batch path (`flows.build_draft`, the build API job,
+  `tendersure build`, the batch translator). `brain/build.py` keeps the copy
+  and the edits, which are now the agent's tools.
+
+**Checked:**
+- 209 tests pass with a scripted model (no network);
+- the 5 import contracts are kept; the contract, typecheck and build pass;
+- on the real bank, Amref's draft started in 1.4 s (58 sheets: ERCS 43,
+  PSI 15) and its workbook was written and checked in 30 s;
+- **not run with the real model:** the Gemini credit is used up. A message
+  then fails, the conversation says why, and the draft is unchanged.
+
+## As built: the team's way in, the meeting draft and its prompt (2026-12-01)
+
+**How the team works** (the user, 2026-12-01):
+1. The team sits with the client and drafts the first version of the
+   criteria in the meeting.
+2. They upload that draft together with a prompt saying what they want.
+3. The system takes the draft and the note, looks at the bank, and answers.
+4. The client and team keep refining. The system keeps reading the messages
+   and the bank, and searches the internet when the bank has no answer.
+
+**What a meeting draft looks like.** PSI's (`PSI Criteria Draft.xlsx`) has
+12 tabs, one per group or kind of category ("PSI General", "PSI ICT", "PSI
+Hotel", "PSI Eng con", …), in the template, with no sheet codes. The tabs
+share most questions; their names and technical sections differ.
+
+**Built:**
+- **The first version is the meeting draft as it is.**
+  - Each group of the category list takes one tab. The system proposes it:
+    the words of the tab's name (an abbreviation counts: "Eng" for
+    "Engineering"), then the questions only that tab asks. The proposal is
+    *sure* only when no other tab comes close.
+  - The team confirms or changes each group's tab before starting.
+  - Each draft tab is kept under the name "draft: <tab>", so it never
+    collides with the bank's sheets, and the workbook is written with the
+    draft's own styling.
+- **The start takes the team's prompt.** The agent works on it right after
+  the draft is in. If the AI is unavailable, the draft still starts and the
+  conversation keeps the prompt and the reason.
+- **The agent can copy a category, or one section of it, from another tab**
+  of the meeting draft: `copy` with `draft_tab`. Its overview lists the
+  draft's tabs.
+- **The web, when the bank has no answer.** The agent answers from past work
+  first. Only then does `web` search the internet, through the model
+  (Gemini's Google Search grounding; every request anonymised first), and
+  return an answer with its sources. The page shows each web answer and its
+  sources under the reply.
+- **Where it is used:**
+  - the flows: `agent_draft_tabs`, and `agent_start(draft=, tabs=,
+    message=)`;
+  - the API: `POST …/agent/draft-tabs`, and `…/agent/start` with draft,
+    tabs, message and author;
+  - the page: the start form takes the category list, the meeting draft
+    (choose or upload it), each group's tab (the ones to check marked) and
+    "What do you want from this draft?".
+
+**Checked:**
+- 213 tests pass; the contract, typecheck and build pass.
+- On PSI's real draft and list (77 categories), the proposal took 1 s:
+  - 4 groups sure: ICT, Medical, Agriculture, Transportation;
+  - 7 marked to check, each with its reason. For example, Communication and
+    Printing has no tab whose name or questions match; Consultancy matches
+    both "PSI Consultancy" and "PSI Eng con".
+- The draft started, and its 17 Engineering sheets total 110, as in the
+  draft. The prompt was kept with the "out of credit" note, and the
+  workbook was written in 37 s.
+
+## As built: step 1, the category list, as a conversation (2026-12-01)
+
+**Why:**
+- Categories come first: one criteria sheet is written per approved
+  category. The exercise's tabs are now **1. Categories**, **2. Criteria**,
+  then Files and checks.
+- The user asked for the categories step to be a conversation too.
+
+**Built:**
+- **`tendersure.brain.list_agent`: the same loop as the criteria** (the step
+  loop, the session and versions, undo, every change with its message and
+  reason), kept in `<exercise>/list-agent/`.
+  - **Version 1 is the client's draft as read in step 1, as written:** its
+    numbers, groups and sub-categories.
+  - **The tools** (none naming a client):
+    - looking: `overview`, `find`, `lists` (the bank's lists), `past` (how
+      past lists worded a category), `check` (repetition, near-duplicates,
+      a number or bullet at the start, unbalanced brackets, repeated
+      sub-categories, categories without a group), `remembered`, `web`;
+    - changing: `edit` (reword, remove, add, merge, split, move,
+      rename_group, order_groups, sub_categories, title_case, individual);
+    - from another list: `take_wording` (the closest category's wording,
+      when alike enough; optionally its group and sub-categories) and
+      `take_groups` (its group headings and their order).
+  - **After each reply** the categories are numbered again in order, groups
+    kept together. Every change is given the number the team will see, or
+    "was N" for a category that went.
+  - **Approving** writes the list in the client's layout (`drafts.write_list`)
+    and stores it in the bank as the client's approved list for the round
+    named. The criteria step starts from it.
+- **The client's brief goes to the AI first** in both conversations.
+- **The team's rule on how many categories** (its feedback item 9) is a
+  comment for every client, about lists.
+- **The bank is created when it is missing,** so a first client's list works.
+- **The page:**
+  - read the client's draft, then "Work on the list with the agent" with
+    the prompt;
+  - once started: the chat (shared with the Criteria page:
+    `components/Chat.tsx`) and the list under its group headings, the last
+    reply's changes marked; click a category to point the next message at
+    it;
+  - the brief, folded;
+  - "Approve this version" with its round, then a link to step 2;
+  - the client's draft can be read again, which starts a new version.
+- **The API:** `/api/exercises/<id>/list` (state); `/start` and `/message`
+  (jobs); `/undo`; `/approve`.
+
+**Checked:** 221 tests pass (a scripted model; the list flows, the API, and
+an approved list that step 2 then drafts for). The import contracts,
+contract, typecheck and build pass. The real model has not run yet: the
+Gemini credit is used up.
+
+**Step 1's page, reviewed by version** (2026-12-01).
+- **Why.** The two-column page (chat, list table, two toolbars) was "very
+  crowded and almost unusable". Three layouts were prototyped on the real
+  page with PSI's list; the user chose **C, review by version**. The
+  prototype is kept, with its screenshots and the verdict, in
+  `samples/yardsticks/prototypes/categories-layouts/` (git-ignored).
+- **The layout:**
+  - **Left, a timeline of versions:** the client's draft; each reply with
+    its request, author and time; requests the AI could not answer (with
+    "Send again"); undo and approval notes. Then Undo, Approve (the round in
+    a small pop-up), the approved list and the link to step 2, and "Start
+    again from the client's draft".
+  - **Middle, the selected version:** the reply (its web sources, the
+    steps it took) and what it changed (old → new, with the reason), or the
+    whole list as that version stood (`GET …/list/versions/<n>`). While the
+    agent works, its steps show here live.
+  - **Right:** the brief, folded, and the next request (click categories
+    of the current version to point at them).
+- **Found while checking it with PSI's real reply:**
+  - PSI's approved list had been read from the workbook's "Categories
+    _Codes" tab, which keeps only the first sub-category of each category.
+    It now takes the full sub-categories from the "Categories" tab and the
+    codes from "_Codes" (bank list 6, replacing list 1).
+  - `take_wording` with sub-categories never shortens a category's
+    sub-categories any more: it keeps ours and reports it.
+- **Found with the team's fifth request** ("keep each title up to the word
+  … and make the listed items its sub-categories", for eleven categories):
+  both replies ran out of their 16 steps. The agent did one category per
+  pair of edits and spent most steps on `past` lookups, which do not help
+  with a change of form. Now:
+  - `edit` has an `itemize` action. For each named category, it moves the
+    items the title lists (in its brackets, or after "e.g.", "i.e.",
+    "including"...) into its sub-categories and shortens the title. With
+    `up_to`, the title is kept up to and including that word. "etc." is
+    left out, and any sub-categories the category already has are kept.
+    Its result shows each new title with its items, so the agent can fix
+    an item.
+  - `past` ranks a past category by how many of the searched words it
+    holds, so a few words still find a long wording.
+  - The instructions say that `past` is for wording and grouping, not for
+    changes of form, and that one edit can change many categories.
+  - The step limit is now 24. When a message runs out of steps, the agent
+    gets one more call to reply with what it did and what it did not get
+    to, followed by a note that it stopped at the limit.
+- **Found with the seventh request** ("check all categories for
+  redundancy, repetition and mistakes, and fix them"): all 16 changes were
+  faithful, and nothing was lost. But the reply quoted "old" wordings for
+  four categories that were in no version, past list or brief (the model
+  wrote them from memory). It also stopped after 18 steps and offered to
+  tidy nine more categories instead of fixing them. Now:
+  - The instructions say not to quote old wordings, because the team sees
+    each change with its true old and new wording. They also say to finish
+    what was asked rather than offer the rest.
+  - `reword` takes `texts` ({number: its wording}) to reword many
+    categories in one step.
+  - `check` names spacing and punctuation slips, each with the categories
+    that have them: no space before a bracket, a space inside one, "etc"
+    without its full stop, no space after a comma, a double space, and a
+    wording that ends with a full stop.
+- **Found with the eighth request** ("fix the spacing and punctuation
+  slips in every category"): it took 4 steps, rewording 12 categories in
+  one edit, and `check` came back clean afterwards. Nothing was lost. But it
+  also changed words: "&" to "and", hyphens, "Finance" to "Financial",
+  plurals, and lists put in brackets. Its reply described changes that were
+  not made and left out ones that were. The edit's result had said only
+  "12 changes to categories …", so the reply described what the agent meant
+  to do. Now:
+  - Each edit's result lists the changed words of each category (up to
+    30): `"Pump, Spring" -> "Pumps, Springs"`, `removed "…"`,
+    `sub-categories: added '…'`.
+  - The instructions say to describe only what those results show, and that
+    a request about spacing or punctuation changes no words.

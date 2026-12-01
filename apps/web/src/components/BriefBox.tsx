@@ -7,7 +7,7 @@ export function BriefBox({ exerciseId }: { exerciseId: string }) {
   const saved = useBrief(exerciseId).data?.text ?? "";
   const save = useSetBrief(exerciseId);
   const [text, setText] = useState(saved);
-  useEffect(() => setText(saved), [saved]);
+  useEffect(() => { setText(saved); }, [saved]);
   const changed = text.trim() !== saved;
   return (
     <div className="space-y-2">

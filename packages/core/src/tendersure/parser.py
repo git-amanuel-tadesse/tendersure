@@ -81,6 +81,8 @@ class Sheet:
     source_path: Optional[str] = None
     misplaced_labels: List[int] = field(default_factory=list)
     source_hash: Optional[str] = None      # the workbook version in the bank
+    tab: Optional[str] = None              # its worksheet's own name, when `name` differs (" [file]" added
+                                           # to keep two workbooks' same-named tabs apart)
     # The source the bank records (spec 22 A2): set when a sheet is loaded from the bank.
     standing: Optional[str] = None         # approved, generated or past
     round: Optional[str] = None

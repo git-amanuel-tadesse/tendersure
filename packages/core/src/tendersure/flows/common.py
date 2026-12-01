@@ -99,7 +99,7 @@ def load_corpus(folder: str, cache: bool = None) -> List[Sheet]:
     names = Counter(s.name for s in sheets)
     for s in sheets:                       # the same tab name in two workbooks must stay distinct
         if names[s.name] > 1:
-            s.name = f"{s.name} [{os.path.splitext(s.source_file)[0]}]"
+            s.tab, s.name = s.name, f"{s.name} [{os.path.splitext(s.source_file)[0]}]"
     return sheets
 
 

@@ -168,3 +168,23 @@ def test_reading_again_keeps_every_source(corpus, tmp_path):
     assert {n: (w["standing"], w["round"], len(w["sheets"])) for n, w in after.items()} == \
            {n: (w["standing"], w["round"], len(w["sheets"])) for n, w in before.items()}
     assert all(s["grade"] for w in after.values() for s in w["sheets"])
+
+
+def test_a_sheet_renamed_in_the_bank_is_still_written_from_its_own_tab(corpus, tmp_path):
+    from tendersure.plan import Target, from_sheet
+    from tendersure.similarity import Match
+    from tendersure.writer import Writer
+    bank = _ingest(corpus, tmp_path, "past")
+    twin = tmp_path / "twin"
+    twin.mkdir()
+    shutil.copy(corpus / "AAA.xlsx", twin / "AAA again.xlsx")
+    wb = openpyxl.load_workbook(twin / "AAA again.xlsx")
+    wb.properties.title = "another file"
+    wb.save(twin / "AAA again.xlsx")
+    flows.ingest(str(twin), bank, str(tmp_path / "reports"), Source("approved"))
+    store = BankStore(bank)
+    s = next(x for x in store.load_sheets() if x.name == "AAA-ET-2026-001 [AAA again]")
+    assert s.tab == "AAA-ET-2026-001"
+    plan = from_sheet(Match(s, 1, 1), Target("CCC-ET-2027-001", s.description, "CCC"))
+    out = Writer(template_loader=store.template).write([plan], str(tmp_path / "out.xlsx"))
+    assert openpyxl.load_workbook(out).sheetnames == ["CCC-ET-2027-001"]

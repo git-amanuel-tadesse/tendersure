@@ -228,6 +228,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exercises/{exercise_id}/agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["agent_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{exercise_id}/agent/draft-tabs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The meeting draft's tabs, and the tab proposed for each group of the category list (sure, or to be
+         * @description checked by the team) before the draft starts.
+         */
+        post: operations["agent_draft_tabs_draft_tabs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{exercise_id}/agent/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The current version as the upload workbook, checked; it lands in the exercise's builds/ folder. */
+        post: operations["agent_export_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{exercise_id}/agent/message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A message for the agent, as a job: its lines are the agent's steps; its result the reply. */
+        post: operations["agent_message_message_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{exercise_id}/agent/sheets/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["agent_sheet_sheets__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{exercise_id}/agent/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start (or start again) the draft: from the meeting draft, each group taking its tab, or from past
+         * @description work; then the agent works on the team's message. Starting again keeps the conversation and adds a<br/>version.
+         */
+        post: operations["agent_start_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{exercise_id}/agent/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Back to the version before the last reply. */
+        post: operations["agent_undo_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exercises/{exercise_id}/brief": {
         parameters: {
             query?: never;
@@ -287,6 +410,108 @@ export interface paths {
         };
         /** The file's bytes, as an attachment under its own name. */
         get: operations["exercises_download_file__exercise_id__files__path_path__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{exercise_id}/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{exercise_id}/list/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The client approved the list: the current version goes to the bank as its approved list for the round. */
+        post: operations["list_approve_approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{exercise_id}/list/message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["list_message_message_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{exercise_id}/list/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start (or start again) the list from the client's draft as read on this page, then work on the
+         * @description team's message.
+         */
+        post: operations["list_start_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{exercise_id}/list/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["list_undo_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{exercise_id}/list/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One version of the list as it stood; `changed` marks what the reply that made it changed. */
+        get: operations["list_version_versions__int_version__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -400,6 +625,66 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AgentState */
+        AgentState: {
+            /**
+             * Client
+             * @default null
+             */
+            client?: string | null;
+            /**
+             * Draft
+             * @description the meeting draft the first version came from
+             * @default null
+             */
+            draft?: string | null;
+            /** Messages */
+            messages: components["schemas"]["MessageOut"][];
+            /** Sheets */
+            sheets: components["schemas"]["SheetSummary"][];
+            /** Started */
+            started: boolean;
+            /** Version */
+            version: number;
+            /** Versions */
+            versions: number[];
+        };
+        /** ApproveIn */
+        ApproveIn: {
+            /**
+             * Round
+             * @description the round the list is for, e.g. 2027-2028
+             */
+            round: string;
+        };
+        /** ApproveOut */
+        ApproveOut: {
+            /** Categories */
+            categories: number;
+            /** List */
+            list: number;
+            /** Version */
+            version: number;
+            /**
+             * Workbook
+             * @description the list as written, in the exercise's files
+             */
+            workbook: string;
+        };
+        /** Approved */
+        Approved: {
+            /** File */
+            file: string;
+            /**
+             * List
+             * @description the approved list's id in the bank
+             */
+            list: number;
+            /** Round */
+            round: string;
+            /** Version */
+            version: number;
+        };
         /** BankClient */
         BankClient: {
             /** Aliases */
@@ -557,6 +842,30 @@ export interface components {
              */
             text?: string;
         };
+        /** ChangeOut */
+        ChangeOut: {
+            /**
+             * Because
+             * @description the message it answered, or 'body'
+             */
+            because: string;
+            /** Detail */
+            detail: string;
+            /** Question */
+            question: string;
+            /** Sheet */
+            sheet: string;
+            /**
+             * What
+             * @description removed, reworded, added, set, moved, fixed, named, marks, source
+             */
+            what: string;
+            /**
+             * Why
+             * @default
+             */
+            why?: string;
+        };
         /** CheckIn */
         CheckIn: {
             /**
@@ -617,6 +926,11 @@ export interface components {
         /** CommentChange */
         CommentChange: {
             /**
+             * About
+             * @default null
+             */
+            about?: ("criteria" | "list" | "") | null;
+            /**
              * Client
              * @default null
              */
@@ -666,6 +980,12 @@ export interface components {
         };
         /** CommentIn */
         CommentIn: {
+            /**
+             * About
+             * @default
+             * @enum {string}
+             */
+            about?: "criteria" | "list" | "";
             /**
              * Client
              * @default null
@@ -724,6 +1044,12 @@ export interface components {
         };
         /** CommentOut */
         CommentOut: {
+            /**
+             * About
+             * @description the deliverable it is about; empty: both
+             * @enum {string}
+             */
+            about: "criteria" | "list" | "";
             /** Added At */
             added_at: string;
             /**
@@ -853,6 +1179,38 @@ export interface components {
              * @description the workbook's visible tabs, to pick the ones with the list
              */
             tabs: string[];
+        };
+        /** DraftTabs */
+        DraftTabs: {
+            /** Draft */
+            draft: string;
+            /** Groups */
+            groups: components["schemas"]["TabChoiceOut"][];
+            /**
+             * List
+             * @description the category list the groups come from
+             */
+            list: number;
+            /** Tabs */
+            tabs: string[];
+        };
+        /** DraftTabsIn */
+        DraftTabsIn: {
+            /**
+             * Draft
+             * @description the meeting draft, a file of the exercise (uploads/...)
+             */
+            draft: string;
+            /**
+             * List Id
+             * @default null
+             */
+            list_id?: number | null;
+            /**
+             * Round
+             * @default null
+             */
+            round?: string | null;
         };
         /** Exercise */
         Exercise: {
@@ -1056,10 +1414,56 @@ export interface components {
              */
             tabs?: string[];
         };
+        /** ListItemOut */
+        ListItemOut: {
+            /**
+             * Changed
+             * @description the last reply changed it
+             * @default false
+             */
+            changed?: boolean;
+            /**
+             * Codes
+             * @default []
+             */
+            codes?: string[];
+            /** Description */
+            description: string;
+            /**
+             * Group
+             * @default null
+             */
+            group?: string | null;
+            /**
+             * Id
+             * @description its number in this version
+             */
+            id: string;
+            /**
+             * Individual
+             * @default false
+             */
+            individual?: boolean;
+            /**
+             * Sub Categories
+             * @default []
+             */
+            sub_categories?: string[];
+        };
         /** ListItems */
         ListItems: {
             /** Items */
             items: components["schemas"]["Draft"][];
+        };
+        /** ListMessageIn */
+        ListMessageIn: {
+            /**
+             * Author
+             * @default
+             */
+            author?: string;
+            /** Text */
+            text: string;
         };
         /** ListSourceIn */
         ListSourceIn: {
@@ -1084,6 +1488,51 @@ export interface components {
              */
             standing?: ("draft" | "approved" | "generated" | "past") | null;
         };
+        /** ListStartIn */
+        ListStartIn: {
+            /**
+             * Author
+             * @default
+             */
+            author?: string;
+            /**
+             * Message
+             * @description what the team wants from the client's draft: worked on right away
+             * @default
+             */
+            message?: string;
+        };
+        /** ListState */
+        ListState: {
+            /** @default null */
+            approved?: components["schemas"]["Approved"] | null;
+            /**
+             * Client
+             * @default null
+             */
+            client?: string | null;
+            /**
+             * File
+             * @description the client's draft it started from
+             * @default null
+             */
+            file?: string | null;
+            /** Items */
+            items: components["schemas"]["ListItemOut"][];
+            /** Messages */
+            messages: components["schemas"]["MessageOut"][];
+            /** Started */
+            started: boolean;
+            /**
+             * Tabs
+             * @default []
+             */
+            tabs?: string[];
+            /** Version */
+            version: number;
+            /** Versions */
+            versions: number[];
+        };
         /** ListTabs */
         ListTabs: {
             /**
@@ -1091,6 +1540,71 @@ export interface components {
              * @description the workbook's visible tabs; none for a CSV
              */
             tabs: string[];
+        };
+        /** ListVersion */
+        ListVersion: {
+            /** Items */
+            items: components["schemas"]["ListItemOut"][];
+            /** Version */
+            version: number;
+        };
+        /** MessageIn */
+        MessageIn: {
+            /**
+             * Author
+             * @description who is writing (the app has one team login)
+             * @default
+             */
+            author?: string;
+            /** Text */
+            text: string;
+        };
+        /** MessageOut */
+        MessageOut: {
+            /**
+             * Answers
+             * @description the team message this one answers (a reply, or a note that it could not be answered)
+             * @default null
+             */
+            answers?: string | null;
+            /** At */
+            at: string;
+            /**
+             * Author
+             * @default
+             */
+            author?: string;
+            /**
+             * Changes
+             * @default []
+             */
+            changes?: components["schemas"]["ChangeOut"][];
+            /**
+             * Error
+             * @default false
+             */
+            error?: boolean;
+            /** Id */
+            id: string;
+            /**
+             * Notes
+             * @default []
+             */
+            notes?: string[];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "team" | "agent" | "system";
+            /**
+             * Steps
+             * @default []
+             */
+            steps?: components["schemas"]["StepOut"][];
+            /** Text */
+            text: string;
+            /** Version */
+            version: number;
         };
         /** ModelStatus */
         ModelStatus: {
@@ -1145,6 +1659,114 @@ export interface components {
             /** @default null */
             draft?: components["schemas"]["DraftState"] | null;
         };
+        /** RowOut */
+        RowOut: {
+            /**
+             * Acronym
+             * @default null
+             */
+            acronym?: string | null;
+            /**
+             * Answer Type
+             * @default null
+             */
+            answer_type?: number | null;
+            /**
+             * Applies To
+             * @default null
+             */
+            applies_to?: string | null;
+            /**
+             * Archive Short Name
+             * @default null
+             */
+            archive_short_name?: string | null;
+            /**
+             * Attachment
+             * @default null
+             */
+            attachment?: boolean | null;
+            /**
+             * Changed
+             * @default false
+             */
+            changed?: boolean;
+            /**
+             * Compliance
+             * @default null
+             */
+            compliance?: number | null;
+            /**
+             * Compliance Attach
+             * @default null
+             */
+            compliance_attach?: boolean | null;
+            /**
+             * Criteria
+             * @default null
+             */
+            criteria?: string | null;
+            /**
+             * Eligibility
+             * @default null
+             */
+            eligibility?: boolean | null;
+            /**
+             * Gate Question
+             * @default null
+             */
+            gate_question?: boolean | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "question" | "subtotal" | "total";
+            /**
+             * Mandatory
+             * @default null
+             */
+            mandatory?: boolean | null;
+            /**
+             * Marks
+             * @default null
+             */
+            marks?: number | null;
+            /**
+             * Option Scores
+             * @default null
+             */
+            option_scores?: string | null;
+            /**
+             * Options
+             * @default null
+             */
+            options?: string | null;
+            /**
+             * Section
+             * @default null
+             */
+            section?: string | null;
+            /**
+             * Section Key
+             * @default null
+             */
+            section_key?: string | null;
+            /**
+             * Sub Section
+             * @default null
+             */
+            sub_section?: string | null;
+            /**
+             * System
+             * @default null
+             */
+            system?: number | null;
+            /**
+             * Verify Against
+             * @default null
+             */
+            verify_against?: string | null;
+        };
         /** Settings */
         Settings: {
             /**
@@ -1155,6 +1777,49 @@ export interface components {
             model: components["schemas"]["ModelStatus"];
             /** Version */
             version: string;
+        };
+        /** SheetOut */
+        SheetOut: {
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /**
+             * Group
+             * @default null
+             */
+            group?: string | null;
+            /** Rows */
+            rows: components["schemas"]["RowOut"][];
+            /** Source */
+            source: string;
+            /** Total */
+            total: number;
+        };
+        /** SheetSummary */
+        SheetSummary: {
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Findings */
+            findings: number;
+            /**
+             * Group
+             * @default null
+             */
+            group?: string | null;
+            /** Number */
+            number: number;
+            /** Questions */
+            questions: number;
+            /**
+             * Source
+             * @description the past sheet it was copied from, and why
+             */
+            source: string;
+            /** Total */
+            total: number;
         };
         /** SourceIn */
         SourceIn: {
@@ -1179,6 +1844,55 @@ export interface components {
              */
             standing?: ("approved" | "generated" | "past") | null;
         };
+        /** StartIn */
+        StartIn: {
+            /**
+             * Author
+             * @default
+             */
+            author?: string;
+            /**
+             * Draft
+             * @description the meeting draft, a file of the exercise (uploads/...); none: start from past work in the bank
+             * @default null
+             */
+            draft?: string | null;
+            /**
+             * List Id
+             * @description draft this category list from the bank instead
+             * @default null
+             */
+            list_id?: number | null;
+            /**
+             * Message
+             * @description what the team wants from the draft: the agent works on it right away
+             * @default
+             */
+            message?: string;
+            /**
+             * Round
+             * @description the round whose approved category list is drafted; none: the latest
+             * @default null
+             */
+            round?: string | null;
+            /**
+             * Tabs
+             * @description group -> the draft's tab for it; groups left out take the proposed tab
+             * @default {}
+             */
+            tabs?: {
+                [key: string]: string;
+            };
+        };
+        /** StepOut */
+        StepOut: {
+            /** Args */
+            args: string;
+            /** Result */
+            result: string;
+            /** Tool */
+            tool: string;
+        };
         /** StoredFile */
         StoredFile: {
             /** Modified */
@@ -1190,6 +1904,27 @@ export interface components {
             path: string;
             /** Size */
             size: number;
+        };
+        /** TabChoiceOut */
+        TabChoiceOut: {
+            /** Categories */
+            categories: number[];
+            /** Group */
+            group: string;
+            /** Others */
+            others: string[];
+            /**
+             * Sure
+             * @description false: another tab is as close; the team should check
+             */
+            sure: boolean;
+            /**
+             * Tab
+             * @description the tab proposed for the group
+             */
+            tab: string;
+            /** Why */
+            why: string;
         };
         /** Upload */
         Upload: {
@@ -1598,6 +2333,8 @@ export interface operations {
                 client?: string | null;
                 /** @description with client: what a build of this job applies */
                 job?: string | null;
+                /** @description with job: the deliverable built */
+                about?: "criteria" | "list";
             };
             header?: never;
             path?: never;
@@ -1815,6 +2552,236 @@ export interface operations {
             };
         };
     };
+    agent_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentState"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    agent_draft_tabs_draft_tabs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftTabsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftTabs"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    agent_export_export_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    agent_message_message_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageIn"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    agent_sheet_sheets__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetOut"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    agent_start_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartIn"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    agent_undo_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentState"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
     exercises_get_brief__exercise_id__brief_get: {
         parameters: {
             query?: never;
@@ -1963,6 +2930,205 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    list_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListState"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    list_approve_approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApproveOut"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    list_message_message_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListMessageIn"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    list_start_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListStartIn"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    list_undo_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListState"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorModel"][];
+                };
+            };
+        };
+    };
+    list_version_versions__int_version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListVersion"];
+                };
+            };
             /** @description Unprocessable Content */
             422: {
                 headers: {

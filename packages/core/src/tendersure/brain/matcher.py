@@ -4,9 +4,8 @@ one line on why.
 It ranks with the body's retriever (wording, the client's group, goods or service), and adds what the bank
 knows: only sheets fit to copy (graded clean or correctable), the team's approved work before past work
 before our own generated output, and each source's client, country and round in its reason. It names no
-client and holds no preference of its own beyond these: which sources to prefer for a job ("take the
-questions from the Ethiopian jobs") is a comment, applied by the draft builder, which may choose another
-of the candidates.
+client and holds no preference of its own beyond these: which sources to prefer for a job is something the
+team asks for, applied by the brain, which may choose another of the candidates.
 """
 
 from dataclasses import dataclass
@@ -50,8 +49,11 @@ class Matcher:
                        and ((s.client or "").upper(), None) not in out]
         self.retriever = Retriever(self.sheets, {s.name: s.group for s in self.sheets if s.group})
 
-    def candidates(self, want: Want, k: int = 5) -> List[Candidate]:
-        ranked = self.retriever.rank(want.description, want.client, want.group, k=max(k * 3, 15))
+    def candidates(self, want: Want, k: int = 5, only=None) -> List[Candidate]:
+        """The k closest; `only(sheet)` limits them (e.g. to one country)."""
+        exclude = {s.name for s in self.sheets if only and not only(s)}
+        ranked = self.retriever.rank(want.description, want.client, want.group, exclude=exclude,
+                                     k=max(k * 3, 15))
         out = []
         for m in ranked:
             s = m.sheet
@@ -66,7 +68,7 @@ class Matcher:
 
 
 def _why(s: Sheet, text: float, reasons: List[str]) -> str:
-    """'ERCS-ET-2026-019 (ERCS, approved, round 2026-2029, ET): wording 82% alike; same group GENERAL; same kind goods'"""
+    """'AAA-ET-2026-019 (AAA, approved, round 2026-2029, ET): wording 82% alike; same group GENERAL; same kind goods'"""
     source = ", ".join(x for x in (s.client or "no client", s.standing or "no standing",
                                    f"round {s.round}" if s.round else "", s.country or "") if x)
     extra = [r for r in reasons if not r.startswith("text ")]

@@ -72,6 +72,8 @@ def _invalid(e):
 
 def create_app(web_dist: Optional[str] = WEB_DIST, workspaces: Optional[str] = None) -> OpenAPI:
     from .bank import bp as bank
+    from .agent_api import bp as agent
+    from .list_api import bp as lists
     from .check_api import bp as check
     from .comments_api import bp as comments
     from .exercises import MAX_UPLOAD, bp as exercises
@@ -149,6 +151,8 @@ def create_app(web_dist: Optional[str] = WEB_DIST, workspaces: Optional[str] = N
     app.register_api(bank)
     app.register_api(refine)
     app.register_api(check)
+    app.register_api(agent)
+    app.register_api(lists)
     app.register_api(comments)
 
     # Plain Flask routes, outside the OpenAPI document: the document itself,

@@ -3,7 +3,7 @@
 from dataclasses import asdict
 from typing import List, Optional
 
-from ..brain.comments import KINDS, Comment, CommentStore, Pin, read_jsonl
+from ..brain.comments import ABOUT, KINDS, Comment, CommentStore, Pin, read_jsonl
 from .common import FlowError
 
 __all__ = ["KINDS", "Comment", "Pin", "add_comment", "list_comments", "change_comment", "remove_comment",
@@ -29,8 +29,9 @@ def list_comments(client: Optional[str] = None, bank: Optional[str] = None) -> L
     return cs
 
 
-def comments_for_job(client: Optional[str], job: Optional[str], bank: Optional[str] = None) -> List[Comment]:
-    return _store(bank).for_job(client, job)
+def comments_for_job(client: Optional[str], job: Optional[str], bank: Optional[str] = None,
+                     about: str = "criteria") -> List[Comment]:
+    return _store(bank).for_job(client, job, about)
 
 
 def change_comment(cid: str, bank: Optional[str] = None, **changes) -> Comment:

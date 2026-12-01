@@ -32,6 +32,7 @@ class CommentOut(BaseModel):
     on: bool
     origin: str = Field(description="the round or document it came from")
     note: str
+    about: Literal["criteria", "list", ""] = Field(description="the deliverable it is about; empty: both")
 
     @classmethod
     def of(cls, c: "flows.Comment"):
@@ -54,6 +55,7 @@ class CommentIn(BaseModel):
     on: bool = True
     origin: str = ""
     note: str = ""
+    about: Literal["criteria", "list", ""] = ""
 
 
 class CommentChange(BaseModel):
@@ -67,11 +69,13 @@ class CommentChange(BaseModel):
     on: Optional[bool] = None
     origin: Optional[str] = None
     note: Optional[str] = None
+    about: Optional[Literal["criteria", "list", ""]] = None
 
 
 class CommentQuery(BaseModel):
     client: Optional[str] = Field(None, description="this client's comments and those for every client")
     job: Optional[str] = Field(None, description="with client: what a build of this job applies")
+    about: Literal["criteria", "list"] = Field("criteria", description="with job: the deliverable built")
 
 
 class CommentPath(BaseModel):
@@ -87,7 +91,8 @@ def _call(fn, *args, **kw):
 
 @bp.get("/comments", responses={200: CommentList})
 def list_comments(query: CommentQuery):
-    cs = flows.comments_for_job(query.client, query.job) if query.job else flows.list_comments(query.client)
+    cs = flows.comments_for_job(query.client, query.job, about=query.about) if query.job \
+        else flows.list_comments(query.client)
     return CommentList(comments=[CommentOut.of(c) for c in cs]).model_dump()
 
 

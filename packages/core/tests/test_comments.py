@@ -67,3 +67,14 @@ def test_a_clients_rounds_are_imported_from_one_line_each(tmp_path):
     f.write_text(json.dumps({"text": "x", "colour": "red"}))
     with pytest.raises(flows.FlowError, match="line 1"):
         flows.import_comments(str(f), bank)
+
+
+def test_a_build_takes_only_the_comments_about_its_deliverable(tmp_path):
+    bank = str(tmp_path / "bank.sqlite")
+    both = flows.add_comment(Comment("Use the client's own name", client="AAA"), bank)
+    crit = flows.add_comment(Comment("Ref 3 is worth 10 marks", client="AAA", about="criteria"), bank)
+    lst = flows.add_comment(Comment("Capitalise every word", client="AAA", about="list"), bank)
+    assert [c.id for c in flows.comments_for_job("AAA", None, bank)] == [both.id, crit.id]
+    assert [c.id for c in flows.comments_for_job("AAA", None, bank, about="list")] == [both.id, lst.id]
+    with pytest.raises(flows.FlowError, match="about"):
+        flows.add_comment(Comment("x", about="sheet"), bank)

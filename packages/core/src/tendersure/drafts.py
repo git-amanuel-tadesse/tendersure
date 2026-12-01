@@ -277,18 +277,55 @@ _ABBREVIATIONS = {"i.e.", "e.g.", "etc.", "etc", "i.e", "e.g"}
 
 def title_case(text: str) -> str:
     """Title Case as the final lists write it: small words lower-case after the
-    first, words already in capitals (ICT, CCTV, WASH) kept, hyphenated parts
-    each capitalised."""
+    first, words already in capitals (ICT, CCTV, WASH) or with a capital inside
+    (TVs) kept, parts joined by a hyphen or a slash each capitalised."""
     out = []
     for i, word in enumerate(text.split()):
         lead = re.match(r"^[(\"']*", word).group()
         core = word[len(lead):]
-        if not core or any(ch.isdigit() for ch in core) or (len(core) > 1 and core.isupper()):
+        if not core or any(ch.isdigit() for ch in core) or (len(core) > 1 and core.isupper()) \
+                or any(ch.isupper() for ch in core[1:]):           # TVs, eGovernment: written as meant
             out.append(word)
         elif i and core.lower().rstrip(",;:)") in _ABBREVIATIONS:        # spec 19 E, in brackets too
             out.append(lead + core.lower())
         elif i and not lead and core.lower().strip(".,;:)") in _SMALL:
             out.append(core.lower())
         else:
-            out.append(lead + "-".join(p[:1].upper() + p[1:] for p in core.split("-")))
+            out.append(lead + "/".join("-".join(p[:1].upper() + p[1:] for p in part.split("-"))
+                                       for part in core.split("/")))           # Can/Pail, Fare-Based
     return " ".join(out)
+
+
+def write_list(items: Sequence[Draft], path: str, title: str = "") -> str:
+    """A category list as clients receive it: a numbered table under group headings, each category with its
+    sub-categories (one per line) and the platform's codes, if any."""
+    from openpyxl.styles import Alignment, Font, PatternFill
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Categories"
+    if title:
+        ws.append([title])
+        ws.cell(1, 1).font = Font(bold=True, size=12)
+        ws.append([])
+    codes = any(d.codes for d in items)
+    ws.append(["#", "Category Description", "Sub-Category"] + (["Codes"] if codes else []))
+    for c in ws[ws.max_row]:
+        c.font = Font(bold=True)
+    group = object()
+    for d in items:
+        if d.group != group:
+            group = d.group
+            if group:
+                ws.append(["", group])
+                ws.cell(ws.max_row, 2).font = Font(bold=True)
+                for col in range(1, 4 + codes):
+                    ws.cell(ws.max_row, col).fill = PatternFill("solid", fgColor="E7E6E6")
+        ws.append([int(d.id) if str(d.id).isdigit() else d.id, d.description, "\n".join(d.sub_categories)]
+                  + ([", ".join(d.codes)] if codes else []))
+        for col in (2, 3):
+            ws.cell(ws.max_row, col).alignment = Alignment(wrap_text=True, vertical="top")
+    ws.column_dimensions["A"].width = 6
+    ws.column_dimensions["B"].width = 70
+    ws.column_dimensions["C"].width = 50
+    wb.save(path)
+    return path

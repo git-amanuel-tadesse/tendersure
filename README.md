@@ -49,10 +49,41 @@ IPv6 first, where another program (the AirPlay Receiver on 5000, for one) may
 answer instead. The server refuses to start on a port another program holds:
 use `tendersure-api --port <n>`.
 
-An exercise is one client's round. Today it holds the client's files, reads
-their draft category list exactly as written (one tab, or several tabs as one
-draft), and checks uploaded workbooks: the report lands in the exercise's
-`checks/` folder and the workbook is never changed. The **Bank** page shows all
+An exercise is one client's round, in two steps, each a conversation with the
+agent (spec 22 D):
+
+**1. Categories.**
+- Read the client's draft list as written: one tab, or several read as one
+  draft.
+- Say what you want from it. The agent refines it from the approved lists of
+  past clients first, and the web second.
+- When the client agrees, **Approve this version** with its round: the list
+  is written and stored in the bank as the client's approved list.
+
+**2. Criteria** are then written for it:
+- **Start from the meeting draft.** Upload the criteria the team drafted with
+  the client (usually one tab per group of categories) and say what you want
+  from it. The system proposes which tab each group takes and marks the ones
+  to check. Version 1 is the draft as it is; the agent then works on your
+  request at once. With no meeting draft, every category is copied from the
+  closest past sheet in the bank instead.
+- **Keep refining.** Each message is worked through with the agent's tools.
+  It answers from past work in the bank first, and from the web when the bank
+  has no answer, saying which source. It replies with what it changed and
+  where, or asks one question.
+- **Click a row** to point your next message at it.
+- **Undo** steps back one reply.
+- **Write the workbook** saves the current version, checked, into
+  `builds/`.
+
+The agent's instructions name no client. What a client wants comes only from
+the team's messages, which are kept as comments; later jobs are offered them
+and apply one only when asked. The AI needs a working model in `.env`.
+
+An exercise also holds the client's files, reads their draft category list
+exactly as written (one tab, or several tabs as one draft), and checks
+uploaded workbooks: the report lands in the exercise's `checks/` folder and
+the workbook is never changed. The **Bank** page shows all
 past work by client, each workbook and category list with its source and each
 sheet with its grade. It adds workbooks and lists, and keeps each client's
 names (spec 22 A2). Everything stays on this machine, in `workspaces/`
@@ -108,14 +139,18 @@ any folder works, with subfolders (e.g. one per year).
     #    -> reports/validation_report.xlsx   findings by rule, by sheet
     #    -> reports/bank.xlsx                answer-type reference, bank, conflicts
 
-    # 2. The category table from a client's notice
+    # 2. A client's criteria are drafted in the app, in a conversation (an exercise's Criteria page).
+    #    What the team asked before is kept as comments; list, add or switch them here:
+    tendersure comments list --client PSI           # add, import, on, off
+
+    # 3. The category table from a client's notice
     tendersure categories "sample file/<notice>.pdf" --client ERCS --version 2026-09-ext \
         --out data/ercs_categories.csv [--diff data/ercs_categories_old.csv] [--engine layout|llm|both]
     #    layout: table geometry, no network (a bordered table, or panels side by side)
     #    llm:    a model reads the PDF; every word is checked against the PDF text
     #    both:   run both, reconcile per category, report disagreements
 
-    # 3. Check a workbook (the platform's rules, the template, codes)
+    # 4. Check a workbook (the platform's rules, the template, codes)
     tendersure check "out/<workbook>.xlsx" --client ERCS \
         [--categories data/ercs_categories.csv] [--against <generated workbook>]
     #    -> reports/<name>_check.xlsx   every problem by sheet and row; exit code 1 on errors.

@@ -186,6 +186,7 @@ class _Base:
         self.model = model
         self.json_mode = json_mode or os.environ.get("TENDERSURE_JSON_MODE", "schema")
         self.transport = transport or _http
+        self.timeout: Optional[float] = None      # seconds one request may wait; None: the transport's own (600)
         self.last_model: Optional[str] = None     # which model actually answered
         self.retried = 0                          # schema requests retried in prompt mode
         self.searching = False                    # this request may search the web
@@ -312,7 +313,7 @@ class OpenRouterLLM(_Base):
         headers = {"Content-Type": "application/json", "X-Title": "criteria toolkit"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
-        resp = self.transport(URL, headers, body)
+        resp = self.transport(URL, headers, body, **({"timeout": self.timeout} if self.timeout else {}))
         if resp.get("error"):
             raise LLMError(f"{self.model}: {resp['error'].get('message', resp['error'])}")
         choice = (resp.get("choices") or [{}])[0]
@@ -365,7 +366,8 @@ class GeminiLLM(_Base):
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["x-goog-api-key"] = self.api_key
-        resp = self.transport(GEMINI_URL.format(model=self.model), headers, body)
+        resp = self.transport(GEMINI_URL.format(model=self.model), headers, body,
+                              **({"timeout": self.timeout} if self.timeout else {}))
         if resp.get("error"):
             raise LLMError(f"{self.model}: {resp['error'].get('message', resp['error'])}")
         block = (resp.get("promptFeedback") or {}).get("blockReason")
